@@ -1,9 +1,9 @@
 {
   "name": "w-optimization",
-  "version": "1.0.90",
+  "version": "1.0.91",
   "main": "dist/w-optimization.umd.js",
   "dependencies": {
-    "wsemi": "^1.9.92"
+    "wsemi": "^1.9.93"
   },
   "devDependencies": {
     "w-package-tools": "^1.1.33"
