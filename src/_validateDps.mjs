@@ -1,4 +1,5 @@
-import { toNum, isPlainObj, kCustom, chkValue, kFit, kStr } from './_checkParam.mjs'
+import isPlainObj from 'wsemi/src/isPlainObj.mjs'
+import { toNum, kCustom, chkValue, kFit, kStr } from './_checkParam.mjs'
 
 
 //_validateDps, 檢測 dps 是否符合不變式, 回傳 { ok, v, msg }(同 _checkParam 之 chkValue)

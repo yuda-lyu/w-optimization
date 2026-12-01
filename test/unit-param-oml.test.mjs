@@ -7,7 +7,7 @@ import omlRGA from '../src/omlRGA.mjs'
 import omlHS from '../src/omlHS.mjs'
 import omlPSO from '../src/omlPSO.mjs'
 import omlACO from '../src/omlACO.mjs'
-import { runParamSpec, invalidNums, assertFail, SECRET } from './tools/paramMatrix.mjs'
+import { runParamSpec, invalidNums, assertFail, revokedProxy, protoThrowProxy, otherRealm, SECRET } from './tools/paramMatrix.mjs'
 
 
 //輸入參數檢測(dspec 輸入參數之檢測機制, rulebook R-PARAM): sdm 與 oml 系列隨機最佳化
@@ -274,6 +274,8 @@ for (let [name, fn, opt] of all) {
                 ['null element', [null], 'invalid dps[0]: must be a plain object'],
                 ['number element', [5], 'invalid dps[0]: must be a plain object'],
                 ['array element', [[]], 'invalid dps[0]: must be a plain object'],
+                ['revoked Proxy element', [revokedProxy()], 'invalid dps[0]: must be a plain object'],
+                ['element whose getPrototypeOf throws', [protoThrowProxy()], 'invalid dps[0]: must be a plain object'],
                 ['no values', [{ n: 1 }], 'invalid dps[0].values: must be a non-empty array'],
                 ['empty values', [{ values: [], n: 1 }], 'invalid dps[0].values: must be a non-empty array'],
                 ['values not array', [{ values: 'abc', n: 1 }], 'invalid dps[0].values: must be a non-empty array'],
@@ -312,6 +314,13 @@ for (let [name, fn, opt] of all) {
                 assert.deepStrictEqual(pickOml2(rs), pickOml2(rn), `n=${JSON.stringify(n)}`)
                 assert.strictEqual(dps[0].n, n, 'caller dps must not be changed')
             }
+        })
+
+        //spec(dspec 表O1, 判定為 wsemi isPlainObj): 他 realm 之一般物件為一般物件, 解與本 realm 之 dps 相同
+        it('a dps element of another realm is a plain object and gives the same result', async function() {
+            let rn = await fn([{ values: [1], n: 1 }], fit, opt)
+            let rs = await fn([otherRealm('{ values: [1], n: \'1\' }')], fit, opt)
+            assert.deepStrictEqual(pickOml2(rs), pickOml2(rn))
         })
 
     })
@@ -362,6 +371,8 @@ describe('opt.initSolution (sdm, omlSA, omlTA)', function() {
                 ['string', 'abc', 'invalid opt.initSolution: must be a plain object'],
                 ['number', 5, 'invalid opt.initSolution: must be a plain object'],
                 ['array', [], 'invalid opt.initSolution: must be a plain object'],
+                ['revoked Proxy', revokedProxy(), 'invalid opt.initSolution: must be a plain object'],
+                ['Proxy whose getPrototypeOf throws', protoThrowProxy(), 'invalid opt.initSolution: must be a plain object'],
                 ['no ps', { fitness: 1 }, 'invalid opt.initSolution.ps: must be a non-empty array'],
                 ['empty ps', { ps: [], fitness: 1 }, 'invalid opt.initSolution.ps: must be a non-empty array'],
                 ['ps not array', { ps: 'abc', fitness: 1 }, 'invalid opt.initSolution.ps: must be a non-empty array'],
@@ -388,6 +399,12 @@ describe('opt.initSolution (sdm, omlSA, omlTA)', function() {
             assert.strictEqual(typeof r.bestSolution.fitness, 'number')
             let r2 = await fn(dpsOne(), () => 7, { initSolution: { ps, fitness: Infinity }, Nl: 5, NContiguous: 2 })
             assert.strictEqual(r2.bestSolution.fitness, Infinity)
+        })
+
+        //spec(dspec 表O1, 判定為 wsemi isPlainObj): 他 realm 之 initSolution 為一般物件, fitness 照常轉換後使用
+        it(`${name}: initSolution of another realm is a plain object and is used`, async function() {
+            let r = await fn(dpsOne(), () => 7, { initSolution: otherRealm('{ ps: [{ ind: 0, value: 1 }], fitness: \'5\' }'), Nl: 5, NContiguous: 2 })
+            assert.strictEqual(r.bestSolution.fitness, 5)
         })
 
         it(`${name}: initSolution given as null takes the default (random initial solution)`, async function() {

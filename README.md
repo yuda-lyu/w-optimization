@@ -22,6 +22,7 @@ Every public function now checks its input parameters by kind, converts numeric 
 * **Positive number** (tolerances, steps, radii) and **positive integer** (iteration and population counts): the same as valid number plus the range.
 * **Boolean options** accept only `true`/`false` (`'n'`, `'false'`, `1`, `0` are invalid), **enumerated options** accept only the listed strings (case sensitive), **callbacks** must be functions.
 * `opt` may be omitted (`undefined`/`null`); each key may be `undefined`/`null` (default is used). **A key that is given but invalid is an error and never falls back to the default.**
+* **Plain object** (`opt`, each element of `dps` and `schema`, `opt.initSolution`, the `params` of `feedback`): judged by wsemi `isPlainObj`, only by the prototype (`Object.prototype` or `null`, including the `Object.prototype` of another realm such as a `vm` context or an iframe; `Symbol.toStringTag` is not read). A value that throws when judged (a revoked Proxy) is not a plain object.
 
 Calls that change from silent to error:
 
@@ -34,6 +35,8 @@ Calls that change from silent to error:
 | `{ ModeOutLimit: 'limit' }`, `{ LocalSearchMethod: ['None'] }`, `{ rgaCrossover: 'xxx' }` ... | default used | rejects `invalid opt.<key>: must be one of ...` |
 | `{ funGetBetter: 5 }`, `{ calcFitness: 'x' }`, `{ random: 'x' }` (`opt.random` is new, see `oml*` below) ... | ignored | rejects `invalid opt.<key>: must be a function` |
 | `opt` that is not a plain object (`'abc'`, `5`, `[]`) | ignored | `invalid opt: must be a plain object` |
+| `opt`, a `dps` element, `opt.initSolution`, a `schema` element or the `params` of `feedback` that throws when its prototype is read (a revoked Proxy, a Proxy whose `getPrototypeOf` throws) | `TypeError` (thrown, or the Promise rejected with it) | the usual failure: `invalid opt: must be a plain object`, `invalid dps[0]: must be a plain object` and the like |
+| the same values created in another realm (a `vm` context, an iframe) as plain objects | `invalid ...: must be a plain object` | accepted as plain objects |
 | `{ initSolution: ... }` of the wrong shape | ignored (random start) | rejects `invalid opt.initSolution...` |
 | `omlDE` / `omlHS` / `omlRGA` / `_adapterHS` with a too small `Np` / `Ns` for the chosen operator | error text contained the values | `invalid opt.Np: must be at least the minimum required by opt.deMutation` (and the like), no values |
 | `dps` with `n` as a numeric string | rejected (`n !== values.length`) | accepted, converted; your `dps` is not modified |

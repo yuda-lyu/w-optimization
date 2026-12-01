@@ -58,3 +58,9 @@
 - **套用差異檔與換行**:差異檔只含 LF,`git -c core.autocrlf=false apply` 套到 CRLF 之檔時會把新增行轉為該檔之 CRLF(各檔仍為單一換行形);GNU `patch --binary` 則視換行不同而拒絕整檔.交叉驗證時,鏡像之改前檔須還原為改前工作樹之換行形(`git archive` 於 `core.autocrlf=true` 會把全部轉 CRLF,須以 `git -c core.autocrlf=false show` 取 blob 後自行轉換),再以兩種工具套用並逐檔比 sha.
 - **盤點指令須先實跑**:以 `Math.random` 等字樣為 `git grep` 之判準時,JSDoc 與行註解之說明文字也會命中,須以 `grep -v` 略去註解列;新檔尚未入版控時 `git grep` 看不到,須加 `--untracked`.
 - **「未給時行為不變」以前後對拍驗證**:兩份 `src`(改前、改後)之隨機來源皆改指同一個固定種子之來源(wsemi 之隨機函數 import 改指本地 shim、`Math.random` 以固定種子之產生器替換),逐設定比對適應函數呼叫序列、回傳與取亂數次數之雜湊;工具先以「多一次取亂數」「少一次」「改一個數字」三種變異驗過,各變異須用獨立之副本目錄載入(傳遞載入之模組會被模組快取,只以 query 區分頂層檔不足以載入被變異之輔助檔).
+
+## 一般物件之判定改用 wsemi `isPlainObj`(2026-12-01,第 789 項)
+
+- **新舊判定只在兩類輸入不同**:①判型即拋錯之值(已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯之 Proxy)——自寫版之 `Object.getPrototypeOf` 拋 `TypeError` 穿出 `chkParams`(回傳 Promise 之入口以 `TypeError` reject、同步入口 throw `TypeError`),wsemi 版判為非一般物件而經一般失敗通道;②他 realm(`vm` 新 context)之一般物件——自寫版拒、wsemi 版收.測試以這兩類輸入即可分辨各站點是否已改用 wsemi(5 站點逐一改回自寫判定之變異皆被殺);一般輸入(`{}`、陣列、類別實例等)兩版相同,只用一般輸入之測試分辨不出.
+- **已撤銷之 Proxy 為測試輸入時**:斷言以 `assert.ok(<條件>, <固定訊息>)`,不 inspect 該值;產生器集中於 `test/tools/paramMatrix.mjs`(`revokedProxy`、`protoThrowProxy`、`otherRealm`),表驅動之「opt 本身」案一次涵蓋 21 個入口.
+- **wsemi 升版影響之核對分兩種進入點**:本套件 src 以深層匯入(`wsemi/src/*.mjs`)取用 wsemi,範例與測試以套件名(`dist/wsemi.umd.js`)取用;前者以遞移 import 之封閉集比對新舊 src,後者以新舊 dist 對同一組輸入實算比對.w-package-tools 內嵌 wsemi(`wsemip.umd.js`),頂層 wsemi 之升版不及於 `toolg/`.

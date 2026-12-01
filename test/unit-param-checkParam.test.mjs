@@ -1,7 +1,9 @@
 /* eslint-disable no-new-wrappers */
 import assert from 'assert'
-import { toNum, isPlainObj, kNum, kPnum, kPint, kBol, kFun, kObj, kStr, kEnum, kNumOr, kNumArr, kNumArrN1, kFit, kCustom, chkValue, parseOpt, chkParams } from '../src/_checkParam.mjs'
-import { invalidNums, SECRET } from './tools/paramMatrix.mjs'
+import * as checkParam from '../src/_checkParam.mjs'
+import { toNum, kNum, kPnum, kPint, kBol, kFun, kObj, kStr, kEnum, kNumOr, kNumArr, kNumArrN1, kFit, kCustom, chkValue, parseOpt, chkParams } from '../src/_checkParam.mjs'
+import { kDps, kInitSolution, kSchema } from '../src/_validateDps.mjs'
+import { invalidNums, revokedProxy, protoThrowProxy, otherRealm, SECRET } from './tools/paramMatrix.mjs'
 
 
 //共用檢測輔助(src/_checkParam.mjs)之種類判定與轉換; wsemi 共用檢測函數發布後改用之
@@ -89,10 +91,21 @@ describe('_checkParam chkValue', function() {
         for (let v of [null, undefined, 5, 'abc', {}, [], new Boolean(true)]) {
             assert.strictEqual(chkValue(v, 'f', kFun).msg, 'invalid f: must be a function')
         }
-        assert.strictEqual(chkValue({}, 'o', kObj).ok, true)
-        assert.strictEqual(chkValue(Object.create(null), 'o', kObj).ok, true)
-        for (let v of [null, undefined, 5, 'abc', [], new Date(), new Map(), () => 1, new (class A {})()]) {
-            assert.strictEqual(chkValue(v, 'o', kObj).msg, 'invalid o: must be a plain object')
+        //O1 一般物件(判定為 wsemi isPlainObj): 原型為 Object.prototype 或 null, 含他 realm 之原生 Object 原型; 不讀 Symbol.toStringTag
+        for (let [label, v] of [['{}', {}], ['null-prototype object', Object.create(null)], ['plain object of another realm', otherRealm('{ a: 1 }')], ['fake Symbol.toStringTag', { [Symbol.toStringTag]: 'Array' }], ['Proxy of a plain object', new Proxy({}, {})]]) {
+            let r = chkValue(v, 'o', kObj)
+            assert.ok(r.ok === true && r.v === v, `kObj ${label}: should be a plain object and kept as is`)
+        }
+        //判型即拋錯之值(已撤銷之 Proxy、getPrototypeOf 陷阱拋錯)為非一般物件, 回傳訊息, 不拋錯(以固定訊息斷言, 不 inspect 該值)
+        for (let [label, v] of [['null', null], ['undefined', undefined], ['number', 5], ['string', 'abc'], ['array', []], ['Date', new Date()], ['Map', new Map()], ['function', () => 1], ['class instance', new (class A {})()], ['object whose prototype is a class instance', Object.create(new (class A {})())], ['array of another realm', otherRealm('[]')], ['revoked Proxy', revokedProxy()], ['Proxy whose getPrototypeOf throws', protoThrowProxy()]]) {
+            let r
+            try {
+                r = chkValue(v, 'o', kObj)
+            }
+            catch (err) {
+                assert.fail(`kObj ${label}: must not throw`)
+            }
+            assert.ok(r.ok === false && r.msg === 'invalid o: must be a plain object', `kObj ${label}: should be invalid`)
         }
         assert.strictEqual(chkValue('a', 's', kStr).ok, true)
         for (let v of ['', null, undefined, 5, new String('a'), []]) {
@@ -196,6 +209,23 @@ describe('_checkParam parseOpt (dspec §4)', function() {
         }
     })
 
+    //opt 本身之判定為 wsemi isPlainObj: 判型即拋錯之 opt 回傳訊息而不拋錯; 他 realm 之一般物件為一般物件, 其鍵照常讀取與轉換
+    it('an opt that throws when judged is invalid without throwing; a plain object of another realm is read', function() {
+        for (let [label, opt] of [['revoked Proxy', revokedProxy()], ['Proxy whose getPrototypeOf throws', protoThrowProxy()]]) {
+            let r
+            try {
+                r = parseOpt(opt, decl)
+            }
+            catch (err) {
+                assert.fail(`opt=${label}: must not throw`)
+            }
+            assert.ok(r.err === 'invalid opt: must be a plain object' && r.o === null, `opt=${label}: should be invalid`)
+        }
+        let r = parseOpt(otherRealm('{ n: \'5\', b: false }'), decl)
+        assert.strictEqual(r.err, '')
+        assert.deepStrictEqual(r.o, { n: 5, b: false, e: 'a', f: undefined, x: 1 })
+    })
+
     it('null/undefined key takes the default; a given invalid key is an error and never falls back to the default (K3)', function() {
         assert.deepStrictEqual(parseOpt({ n: null, b: undefined }, decl).o, { n: 10, b: true, e: 'a', f: undefined, x: 1 })
         assert.strictEqual(parseOpt({ n: 0 }, decl).err, 'invalid opt.n: must be a positive integer')
@@ -264,14 +294,37 @@ describe('_checkParam chkParams', function() {
 })
 
 
-describe('_checkParam isPlainObj', function() {
+describe('plain object judgment (dspec O1) is wsemi isPlainObj at every site', function() {
 
-    it('prototype is Object.prototype or null', function() {
-        assert.strictEqual(isPlainObj({}), true)
-        assert.strictEqual(isPlainObj(Object.create(null)), true)
-        for (let v of [null, undefined, 1, 'a', [], new Date(), new Map(), () => 1, new (class A {})()]) {
-            assert.strictEqual(isPlainObj(v), false)
+    //自寫版已刪除(原則14, 不留相容): _checkParam 不再匯出 isPlainObj
+    it('_checkParam no longer exports its own isPlainObj', function() {
+        assert.strictEqual(Object.prototype.hasOwnProperty.call(checkParam, 'isPlainObj'), false)
+    })
+
+    //站點 _validateDps(dps[i])、_validateInitSolution(opt.initSolution)、_validateSchema(schema[i]): 判型即拋錯之值回傳訊息而不拋錯, 他 realm 之一般物件可收
+    it('dps[i], opt.initSolution and schema[i]: a value that throws when judged is invalid; a plain object of another realm is accepted', function() {
+        let sites = [
+            ['dps[i]', (v) => chkValue([v], 'dps', kDps), 'invalid dps[0]: must be a plain object', otherRealm('{ values: [1, 2], n: \'2\' }')],
+            ['opt.initSolution', (v) => chkValue(v, 'opt.initSolution', kInitSolution), 'invalid opt.initSolution: must be a plain object', otherRealm('{ ps: [{ ind: 0, value: 1 }], fitness: \'3\' }')],
+            ['schema[i]', (v) => chkValue([v], 'schema', kSchema), 'invalid schema[0]: must be a plain object', otherRealm('{ name: \'a\', values: [1] }')],
+        ]
+        for (let [site, run, msg, good] of sites) {
+            for (let [label, v] of [['revoked Proxy', revokedProxy()], ['Proxy whose getPrototypeOf throws', protoThrowProxy()], ['class instance', new (class A {})()]]) {
+                let r
+                try {
+                    r = run(v)
+                }
+                catch (err) {
+                    assert.fail(`${site} ${label}: must not throw`)
+                }
+                assert.ok(r.ok === false && r.msg === msg, `${site} ${label}: should be invalid`)
+            }
+            let r = run(good)
+            assert.strictEqual(r.ok, true, `${site} plain object of another realm: should be accepted`)
         }
+        //轉換仍生效(檢測之值即使用之值)
+        assert.strictEqual(chkValue([otherRealm('{ values: [1, 2], n: \'2\' }')], 'dps', kDps).v[0].n, 2)
+        assert.strictEqual(chkValue(otherRealm('{ ps: [{ ind: 0, value: 1 }], fitness: \'3\' }'), 'opt.initSolution', kInitSolution).v.fitness, 3)
     })
 
 })

@@ -1,5 +1,6 @@
 /* eslint-disable no-new-wrappers */
 import assert from 'assert'
+import vm from 'vm'
 
 
 //paramMatrix, 輸入參數檢測之表驅動測試輔助(對應 跨套件規格〈輸入參數之檢測機制〉 §8 測試矩陣)
@@ -33,6 +34,27 @@ function descOf(o) {
         return `a positive number or one of ${o.list.map((v) => `'${v}'`).join(', ')}`
     }
     return DESC[o.kind]
+}
+
+
+//一般物件(dspec 表O1, 判定為 wsemi isPlainObj)之邊界值:
+//  判型即拋錯之值(已撤銷之 Proxy、getPrototypeOf 陷阱拋錯之 Proxy)為非一般物件, 經各站點之失敗通道回報, 不得拋出 TypeError
+//  他 realm(vm 新 context)之原生 Object 原型之物件為一般物件
+//  斷言其結果時不得內插或 inspect 這些值(已撤銷之 Proxy 一讀即拋錯), 一律以固定標籤
+export function revokedProxy() {
+    let p = Proxy.revocable({}, {})
+    p.revoke()
+    return p.proxy
+}
+export function protoThrowProxy() {
+    return new Proxy({}, {
+        getPrototypeOf() {
+            throw new Error(SECRET)
+        },
+    })
+}
+export function otherRealm(src) {
+    return vm.runInNewContext(`(${src})`)
 }
 
 
@@ -222,7 +244,7 @@ export function runParamSpec(spec) {
 
         //opt本身: 非一般物件為無效; undefined、null、{}、未宣告之鍵皆視同未給(取預設)
         it('opt itself: non-plain-object is invalid; undefined/null/{}/unknown key is treated as not given', async function() {
-            let bads = [['string', 'abc'], ['number', 5], ['true', true], ['array', []], ['Map', new Map()], ['function', () => {}], ['class instance', new (class A {})()], ['secret string', SECRET]]
+            let bads = [['string', 'abc'], ['number', 5], ['true', true], ['array', []], ['Map', new Map()], ['function', () => {}], ['class instance', new (class A {})()], ['secret string', SECRET], ['revoked Proxy', revokedProxy()], ['Proxy whose getPrototypeOf throws', protoThrowProxy()], ['array of another realm', otherRealm('[]')]]
             for (let [label, v] of bads) {
                 let ctx = newCtx()
                 let r = await run(ctx, { opt: v })
@@ -232,7 +254,7 @@ export function runParamSpec(spec) {
             let ctx0 = newCtx()
             let r0 = await run(ctx0, { opt: undefined })
             assertOk(r0, 'opt=undefined')
-            for (let [label, v] of [['null', null], ['{}', {}], ['unknown key', { zzzUnknown: 1 }], ['null-prototype object', Object.assign(Object.create(null), {})]]) {
+            for (let [label, v] of [['null', null], ['{}', {}], ['unknown key', { zzzUnknown: 1 }], ['null-prototype object', Object.assign(Object.create(null), {})], ['plain object of another realm', otherRealm('{}')]]) {
                 let ctx = newCtx()
                 let r = await run(ctx, { opt: v })
                 assertOk(r, `opt=${label}`)

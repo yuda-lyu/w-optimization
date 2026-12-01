@@ -8,6 +8,8 @@
 
 - **檔案**:`src/_checkParam.mjs`(種類判定、轉換、opt 解析、訊息)、`src/_optDecl.mjs`(多入口共用之 opt 宣告與列舉)、`src/_validateDps.mjs`(dps、initSolution、schema 之結構檢測).
 - **wsemi 共用檢測函數(dspec §7)尚未存在**:本套件以上述檔案實作,**wsemi 共用檢測函數發布後改用之**(屆時 `_checkParam.mjs` 之 `toNum`、`chkValue`、`parseOpt` 由 wsemi 函數取代,各入口之宣告表保留).
+- **O1 一般物件之判定一律為 wsemi `isPlainObj`**(wsemi 1.9.91 起對外;2026-12-01 第 789 項改用,自寫版刪除,不留相容):站點 5 處——`_checkParam.mjs` 之 `chkValue`(`kObj`)與 `parseOpt`(opt 本身),`_validateDps.mjs` 之 `dps[i]`、`opt.initSolution`、`schema[i]`.判定只看原型(`Object.prototype`、`null`,含他 realm 之原生 Object 原型),不讀 `Symbol.toStringTag`;判型即拋錯之值(已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯)為非一般物件,經各站點之一般失敗通道回報(原自寫版於此拋 `TypeError`).
+- **opt 本身非一般物件時仍拒收**(`invalid opt: must be a plain object`):規格 V4 丙(非一般物件之 opt 對無嚴格鍵者視為未給)之改回另案處理,本套件無嚴格鍵.
 - **不用** wsemi `cdbl`/`cint` 作判定或轉換(非數字回 0),**不用** `isnum`(收 `'0x10'`、`'Infinity'`)、`isbol`(無效即靜默改預設)、`ispint` 作入口判定.
 - 入口寫法(單一模式):
 
@@ -30,7 +32,7 @@ xL = c.vs[1]   //檢測之值即使用之值
 | `kBol` | B1 | 只收 `true`、`false` | 無 | 開關選項(`'n'`、`'false'`、`1`、`0` 皆無效) |
 | `kEnum(list)` | S3 | 宣告之字串之一(分大小寫,不去空白,不收陣列包裝) | 無 | 運算子、模式 |
 | `kFun` | F1 | `typeof v === 'function'` | 無 | `fun`、`funFit`、回呼 |
-| `kObj` | O1 | 原型為 `Object.prototype` 或 `null` | 無 | `opt`、`params`(adapter feedback) |
+| `kObj` | O1 | wsemi `isPlainObj`:原型為 `Object.prototype` 或 `null`(含他 realm 之原生 Object 原型);判型即拋錯者無效 | 無 | `opt`、`params`(adapter feedback) |
 | `kStr` | S1 | 非空原始字串 | 無 | schema 之 `name` |
 | `kFit` | (本套件特例) | 同 N2,另收 `+Infinity`、`-Infinity` | 同 N2 | 適應函數值:`initSolution.fitness`、adapter `feedback` 之 `fitness` |
 | `kDps` | A2 | 非空陣列,元素為一般物件 `{ values: 非空陣列, n: N2 正整數且等於 values.length }` | 回傳新陣列,`n` 已為數值,不改寫呼叫端之 dps | `dps` |
@@ -61,6 +63,10 @@ xL = c.vs[1]   //檢測之值即使用之值
 git grep -c "chkParams(" -- src
 # 舊式判定殘留(預期: 僅 _modifyParameter.mjs 之 cint(內部, 已檢測值)與 nelderMead.mjs JSDoc 範例內之 w.isnum/w.cdbl; 入口檢測不得再出現 isnum/ispint/isbol/arrHas/cdbl/cint/isearr)
 git grep -n -E "isnum\(|ispint\(|isbol\(|arrHas\(|cdbl\(|cint\(|isearr\(" -- src
+# O1 一般物件之判定只經 wsemi isPlainObj(預期: 自寫定義 0 處; 匯入 2 檔 _checkParam.mjs、_validateDps.mjs; 呼叫 5 處)
+git grep -n -E "function isPlainObj|getPrototypeOf" -- src
+git grep -n "wsemi/src/isPlainObj.mjs" -- src
+git grep -n "isPlainObj(" -- src
 # 測試(全套, 鎖由 quiet-run 取得)
 npm test
 # 僅參數檢測
@@ -90,7 +96,8 @@ node node_modules/mocha/bin/mocha.js --no-parallel test/unit-param-*.test.mjs --
 | 布林 | `true`、`false`、`'y'`、`'n'`、`'true'`、`'false'`、`'TRUE'`、`1`、`0`、`'1'`、`'0'`、`''`、`NaN`、物件、陣列、包裝物件 | 同上 |
 | 列舉 | 全部列舉值、`''`、空白、未列之字串、大小寫、前後空白、數字、`true`、陣列包裝、包裝物件 | 同上 |
 | 回呼 | 數字、字串、`true`、物件、陣列、包裝物件 | 同上 |
-| opt | 非一般物件(字串、數字、`true`、陣列、Map、函數、類別實例);`null`、`{}`、未宣告之鍵、無原型物件取預設;每鍵錯種類、`null`/`undefined` 取預設;讀取拋錯 | 同上、`test/unit-param-checkParam.test.mjs` |
+| opt | 非一般物件(字串、數字、`true`、陣列、Map、函數、類別實例、已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯之 Proxy、他 realm 之陣列);`null`、`{}`、未宣告之鍵、無原型物件、他 realm 之一般物件取預設;每鍵錯種類、`null`/`undefined` 取預設;讀取拋錯 | 同上、`test/unit-param-checkParam.test.mjs` |
+| 一般物件之其餘站點 | `kObj`(adapter feedback 之 `params`)、`dps[i]`、`opt.initSolution`、`schema[i]` 各以已撤銷之 Proxy、陷阱拋錯之 Proxy 為無效(訊息經失敗通道、不拋 `TypeError`),他 realm 之一般物件為有效;`kObj` 另含偽 `Symbol.toStringTag`、包一般物件之 Proxy(有效)與原型為類別實例者(無效) | `test/unit-param-checkParam.test.mjs`、`unit-param-oml`、`unit-param-adapters`(輔助 `test/tools/paramMatrix.mjs` 之 `revokedProxy`、`protoThrowProxy`、`otherRealm`) |
 | K4 | 數字字串輸入之結果與數值輸入相同(一般參數、陣列元素、opt 鍵) | `test/unit-param-*.test.mjs` |
 | 訊息與通道 | 全文相同、不含輸入值(以 `ZZ-secret-9317` 探測)、Promise 者 reject 字串且不同步 throw、同步者 throw Error、無效時不呼叫適應函數 | `test/tools/paramMatrix.mjs` 之 `assertFail` |
 

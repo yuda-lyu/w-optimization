@@ -1,3 +1,6 @@
+import isPlainObj from 'wsemi/src/isPlainObj.mjs'
+
+
 //_checkParam, 輸入參數檢測之共用輔助(依 跨套件規格〈輸入參數之檢測機制〉)
 //
 //wsemi 共用檢測函數(dspec §7)發布後改用之, 屆時本檔刪除; 在此之前全套件之入口只經本檔判定與轉換, 不另寫等價實作
@@ -9,7 +12,7 @@
 //  N1  廣義數字     僅用於陣列元素: 同N2, 但非數字字串(標記字串, 含'')原樣保留且不算錯
 //  B1  布林         只收true/false
 //  F1  函數         typeof為function
-//  O1  一般物件     原型為Object.prototype或null
+//  O1  一般物件     判定為 wsemi isPlainObj: 原型為Object.prototype或null(含他realm之原生Object原型), 不讀Symbol.toStringTag; 判型即拋錯之值(已撤銷之Proxy)為非一般物件
 //  S1  非空字串     原始字串且長度大於0
 //  S3  列舉字串     宣告之值之一
 //
@@ -35,16 +38,6 @@ function toNum(v) {
         return Number.isFinite(n) ? n : null
     }
     return null
-}
-
-
-//isPlainObj, 原型為Object.prototype或null
-function isPlainObj(v) {
-    if (v === null || typeof v !== 'object') {
-        return false
-    }
-    let p = Object.getPrototypeOf(v)
-    return p === Object.prototype || p === null
 }
 
 
@@ -262,7 +255,6 @@ function chkParams(args, opt, decl) {
 
 export {
     toNum,
-    isPlainObj,
     kNum,
     kPnum,
     kPint,

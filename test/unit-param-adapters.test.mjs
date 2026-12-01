@@ -3,7 +3,7 @@ import _adapterACO from '../src/_adapterACO.mjs'
 import _adapterHS from '../src/_adapterHS.mjs'
 import _adapterSA from '../src/_adapterSA.mjs'
 import _adapterTA from '../src/_adapterTA.mjs'
-import { runParamSpec, invalidNums, assertFail, SECRET } from './tools/paramMatrix.mjs'
+import { runParamSpec, invalidNums, assertFail, revokedProxy, protoThrowProxy, otherRealm, SECRET } from './tools/paramMatrix.mjs'
 
 
 //輸入參數檢測(dspec 輸入參數之檢測機制, rulebook R-PARAM): meta-optimizer 工廠(_adapterACO / _adapterHS / _adapterSA / _adapterTA)
@@ -124,6 +124,8 @@ for (let s of specs) {
                 ['empty array', [], 'invalid schema: must be a non-empty array'],
                 ['null element', [null], 'invalid schema[0]: must be a plain object'],
                 ['string element', ['a'], 'invalid schema[0]: must be a plain object'],
+                ['revoked Proxy element', [revokedProxy()], 'invalid schema[0]: must be a plain object'],
+                ['element whose getPrototypeOf throws', [protoThrowProxy()], 'invalid schema[0]: must be a plain object'],
                 ['no name', [{ values: [1] }], 'invalid schema[0].name: must be a non-empty string'],
                 ['empty name', [{ name: '', values: [1] }], 'invalid schema[0].name: must be a non-empty string'],
                 ['number name', [{ name: 5, values: [1] }], 'invalid schema[0].name: must be a non-empty string'],
@@ -150,11 +152,19 @@ for (let s of specs) {
 
         //spec(dspec K2, V10): feedback 之 params 為一般物件
         it('feedback: params must be a plain object', function() {
-            for (let [label, v] of [['undefined', undefined], ['null', null], ['number', 5], ['string', 'abc'], ['secret string', SECRET], ['array', []]]) {
+            for (let [label, v] of [['undefined', undefined], ['null', null], ['number', 5], ['string', 'abc'], ['secret string', SECRET], ['array', []], ['revoked Proxy', revokedProxy()], ['Proxy whose getPrototypeOf throws', protoThrowProxy()]]) {
                 let ad = s.fn(schema(), s.opt)
                 let r = catchSync(() => ad.feedback(v, 3))
                 assertFail(r, 'sync', 'invalid params: must be a plain object', `params=${label}`)
             }
+        })
+
+        //spec(dspec 表O1, 判定為 wsemi isPlainObj): 他 realm 之一般物件為一般物件(schema 元素、feedback 之 params)
+        it('schema elements and feedback params of another realm are plain objects', function() {
+            let sc = [otherRealm('{ name: \'a\', values: [1, 2, 3] }'), otherRealm('{ name: \'b\', values: [10, 20] }')]
+            let ad = s.fn(sc, s.opt)
+            ad.suggest && ad.suggest()
+            assert.doesNotThrow(() => ad.feedback(otherRealm('{ a: 1, b: 10 }'), 3))
         })
 
         //spec(dspec N2, K5, K9): feedback 之 fitness 為數字或數字字串, '-'、'NP'、''、null、布林、NaN 等為無效, 訊息不回顯值
