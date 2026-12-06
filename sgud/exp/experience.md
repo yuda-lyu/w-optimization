@@ -59,6 +59,15 @@
 - **盤點指令須先實跑**:以 `Math.random` 等字樣為 `git grep` 之判準時,JSDoc 與行註解之說明文字也會命中,須以 `grep -v` 略去註解列;新檔尚未入版控時 `git grep` 看不到,須加 `--untracked`.
 - **「未給時行為不變」以前後對拍驗證**:兩份 `src`(改前、改後)之隨機來源皆改指同一個固定種子之來源(wsemi 之隨機函數 import 改指本地 shim、`Math.random` 以固定種子之產生器替換),逐設定比對適應函數呼叫序列、回傳與取亂數次數之雜湊;工具先以「多一次取亂數」「少一次」「改一個數字」三種變異驗過,各變異須用獨立之副本目錄載入(傳遞載入之模組會被模組快取,只以 query 區分頂層檔不足以載入被變異之輔助檔).
 
+## 判定改用 wsemi `isenum`/`iseint`/`getOptReader` 與局部搜尋 fitness 推得之選項(2026-12-06,第 951 項④)
+
+- **新舊判定只在少數輸入不同**:數字字串之下溢(`'1e-400'`、`'4.9e-325'`,舊式收為 0,新式拒收;`'0e-400'` 尾數為 0 仍為有效之 0)、整數字串之精度遺失(`'3.0000000000000001'`,舊式 `Number` 後 `isSafeInteger` 收,`iseint` 拒收;作為 number 型別之 `3.0000000000000001` 字面值已是 3,仍收)、N1 陣列元素之下溢字串由數字 0 變為標記字串、opt 非一般物件(見下)、梯度範數 NaN/Infinity.一般輸入兩版相同,對拍證其逐位相同.
+- **舊式自寫數字正規式 `\d+\.?\d*` 於長數字串後接非法字元為 O(n²) 回溯**(實測 n=40000 約 3 秒,n 加倍耗時 4 倍).修前紅之測試若用 n=200000,舊式要數分鐘且為同步迴圈(mocha 逾時救不了),會使鏡像根之整批修前紅懸置;改 n=50000 並於**每次呼叫後即斷言耗時**,舊式首次即失敗(約 4.6 秒).同形:對舊版跑任何含長輸入之案,先以小 n 量增長率.
+- **opt 非一般物件(規格 V4 丙)之落地不必另寫判斷**:`getOptReader` 於 opt 非一般物件(`rd.opt` 為 `'invalid'`/`'unreadable'`)時,各鍵之 `rd.status` 一律為 `'absent'`(取預設),而 `rd.strict` 一讀即拋 `invalid opt: must be a readable object`;故只要嚴格鍵(`strictKeys`,目前只有 `random`)經 `rd.strict` 讀取,宣告了它之函數即整份拒收、其餘函數各鍵取預設.初版曾於迴圈前另寫一段明確之 `rd.opt` 分支,機械變異檢查顯示該分支與上述行為完全重疊(`||` 改 `&&` 仍全綠),已刪除.其餘鍵仍以 `rd.status`+`rd.read`+`chkValue` 讀(不用 `rd()` 寬鬆讀取,否則「給了而無效」會靜默改用預設,與 R-PARAM-03 衝突),故保留各鍵原訊息(如 `invalid dps[0].n: ...` 之巢狀訊息).`getOptReader` 會另讀 `opt.debug`(為 true 時再讀 `opt.funLog`),本套件只用 `status`/`read`/`strict`,不產生警告.
+- **對拍時未給 `opt.random` 之路徑含 wsemi 內部亂數**:`randomIntRange` 等經 wsemi `random.mjs`,其產生器於載入時以 `new Date().getTime()` 為種子、各案共用,**暫代 `Math.random` 擋不住**,同一份碼跑兩次即不同(未處理時改前改後對拍有數百案「不同」)。作法:載入 wsemi 與被測檔前先凍結 `Date.prototype.getTime`(載入後還原),使種子固定;因產生器跨案共用,**用到它之案(未給 `opt.random`、adapter、拒收案)一案一行程**,免得一案之差異使其後各案連帶不同;給了 `opt.random` 之案不經它,可同一行程.
+- **`{ ...dp, n }` 展開會再讀一次存取器 `n`**(判定與取值已用第一次之值,展開後 `n` 被轉換值覆蓋),故 `dps[i].n` 為存取器時讀取兩次(舊式亦然,未改).
+- **中5(局部搜尋 SA/TA 遇 `Infinity`)**:局部搜尋每代皆對 `children[0]`(最佳)執行,現解之 fitness 為 `Infinity` 時舊式 `Math.max(Infinity * 0.05, 1)` 為 `Infinity`,下層 `saInitialTemperature`/`taThresholdInitial`(有效數字)拒收而使整次呼叫 reject.測試以「適應函數前 M 次評估皆回 `Infinity`」使現解必為 `Infinity`,不依種子;驗證最佳解為全部評估值之最小者(懲罰值之點不被選為最佳).NaN 之 fitness 仍由 `opt.initSolution.fitness` 拒收(適應函數回傳值不檢之已知不修,訊息改由 initSolution 而非溫度指出).
+
 ## 一般物件之判定改用 wsemi `isPlainObj`(2026-12-01,第 789 項)
 
 - **新舊判定只在兩類輸入不同**:①判型即拋錯之值(已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯之 Proxy)——自寫版之 `Object.getPrototypeOf` 拋 `TypeError` 穿出 `chkParams`(回傳 Promise 之入口以 `TypeError` reject、同步入口 throw `TypeError`),wsemi 版判為非一般物件而經一般失敗通道;②他 realm(`vm` 新 context)之一般物件——自寫版拒、wsemi 版收.測試以這兩類輸入即可分辨各站點是否已改用 wsemi(5 站點逐一改回自寫判定之變異皆被殺);一般輸入(`{}`、陣列、類別實例等)兩版相同,只用一般輸入之測試分辨不出.

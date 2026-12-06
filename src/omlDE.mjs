@@ -25,7 +25,7 @@ import { _makeRandom } from './_random.mjs'
  * @memberOf w-optimization
  * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列
  * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給
- * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
+ * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.Ng=10000] 輸入總世代數，預設10000。種類：有效數字，正整數
  * @param {Number|String} [opt.Np=40] 輸入族群個體數，預設40。種類：有效數字，正整數，且不得小於opt.deMutation所需之最小個體數('1R2RR'為3，'1B2RR'與'1R2BR'為2，'1R4RRRR'為5，'1B4RRRR'、'1R4BRRR'與'1S4BSRR'為4)
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數

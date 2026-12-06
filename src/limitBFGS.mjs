@@ -3,6 +3,7 @@ import size from 'lodash-es/size.js'
 import isNumber from 'lodash-es/isNumber.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import ispm from 'wsemi/src/ispm.mjs'
+import isenum from 'wsemi/src/isenum.mjs'
 import { kFun, kPnum, kPint, kNumArr, chkParams } from './_checkParam.mjs'
 import goldenSectionLiberate from './goldenSectionLiberate.mjs'
 
@@ -68,11 +69,11 @@ function getIdentityMatrix(size) {
  * @memberOf w-optimization
  * @param {Function} fun 輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標。種類：函數，必給
  * @param {Array} params 輸入初始變數組，若適應函數fun需輸入3參數，則就需輸入[a,b,c]陣列作為初始值。種類：資料陣列，必給，非空陣列，元素為有效數字：數字或數字字串(轉換後使用)，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效，訊息帶元素索引；不改寫呼叫端之陣列
- * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
+ * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.maxIterations=200] 輸入最大迭代次數，預設200。種類：有效數字，正整數
  * @param {Number|String} [opt.minTolerance=1e-6] 輸入最小收斂門檻值，預設1e-6。種類：有效數字，正數
  * @param {Number|String} [opt.delta=1e-5] 輸入求解近似梯度時步長，預設1e-5。種類：有效數字，正數
- * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
+ * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或一步落入Infinity之懲罰區)時reject字串`the norm of the gradient was unconverged`
  * @example
  *
  * async function test() {
@@ -168,8 +169,8 @@ async function limitBFGS(fun, params, opt = {}) {
         convergence = Math.sqrt(convergence)
         // console.log('convergence', convergence)
 
-        //check
-        if (!isNumber(convergence)) {
+        //check, 梯度範數須為有效數字(wsemi isenum: 有限數), NaN與Infinity(lodash isNumber皆為true)視為未收斂
+        if (!isenum(convergence)) {
             return Promise.reject('the norm of the gradient was unconverged')
         }
 

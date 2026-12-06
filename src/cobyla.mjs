@@ -1265,7 +1265,7 @@ async function cobylaCore(calcfc, n, m, x, rhobeg, rhoend, iprint, maxfun) {
  * @memberOf w-optimization
  * @param {Function} fun 輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標。種類：函數，必給
  * @param {Array} params 輸入初始變數組，若適應函數fun需輸入3參數，則就需輸入[a,b,c]陣列作為初始值。種類：資料陣列，必給，非空陣列，元素為有效數字：數字或數字字串(轉換後使用)，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效，訊息帶元素索引；不改寫呼叫端之陣列
- * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
+ * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.maxIterations] 輸入最大迭代次數，若無則預設為變數組長度*2000。種類：有效數字，正整數
  * @param {Number|String} [opt.rhobeg=10] 輸入初始單純形尺寸，預設10。種類：有效數字，正數
  * @param {Number|String} [opt.rhoend=1e-5] 輸入最終單純形尺寸(收斂門檻)，預設1e-5。種類：有效數字，正數

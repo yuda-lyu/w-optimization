@@ -1,5 +1,6 @@
 import isPlainObj from 'wsemi/src/isPlainObj.mjs'
-import { toNum, kCustom, chkValue, kFit, kStr } from './_checkParam.mjs'
+import iseint from 'wsemi/src/iseint.mjs'
+import { kCustom, chkValue, kFit, kStr } from './_checkParam.mjs'
 
 
 //_validateDps, 檢測 dps 是否符合不變式, 回傳 { ok, v, msg }(同 _checkParam 之 chkValue)
@@ -35,10 +36,12 @@ function _validateDps(dps, name = 'dps') {
             return { ok: false, v: undefined, msg: `invalid ${name}[${i}].values: must be a non-empty array` }
         }
 
-        let n = toNum(dp.n)
-        if (n === null || !Number.isSafeInteger(n) || n <= 0) {
+        //n之判定為wsemi iseint(安全整數, 字串轉換後遺失精度者無效), 取值為Number(rn); 判定與取值用同一次讀取(dp.n)之值(其後之展開 { ...dp, n } 以此轉換值覆蓋n)
+        let rn = dp.n
+        if (!iseint(rn) || !(Number(rn) > 0)) {
             return { ok: false, v: undefined, msg: `invalid ${name}[${i}].n: must be a positive integer` }
         }
+        let n = Number(rn)
 
         if (n !== values.length) {
             return { ok: false, v: undefined, msg: `invalid ${name}[${i}].n: must equal the length of ${name}[${i}].values` }

@@ -67,20 +67,22 @@ for (let [name, fn] of [['arrBinarySearch', arrBinarySearch], ['arrBinarySearchC
         //spec(dspec K8, N1): 標記字串原樣保留於原位置, 不參與搜尋, 結果與移除標記後相同, ind 為原陣列索引
         it('marker strings keep their positions and do not take part; ind is the index in the original array', function() {
             let plain = fn([5, 1, 3, 9, 7], 3)
-            for (let m of ['-', 'NP', '', ' ', '0x10', 'N/A', SECRET]) {
+            for (let m of ['-', 'NP', '', ' ', '0x10', 'N/A', SECRET, '1e-400', '-4.9e-325']) { //下溢字串(wsemi isenum 無效)為標記字串, 不再被當 0
                 let r = fn([5, 1, m, 3, 9, 7], 3)
                 assert.strictEqual(r.value, plain.value, `marker=${JSON.stringify(m)}`)
                 assert.strictEqual(r.indSorted, plain.indSorted, `marker=${JSON.stringify(m)}`)
                 assert.strictEqual(r.ind, 3, `marker=${JSON.stringify(m)}: ind should be the original index`)
             }
-            //標記不被當 0: 搜尋 0 不可找到標記之位置
-            let r0 = fn(['-', 5, 1], 0)
-            if (name === 'arrBinarySearch') {
-                assert.strictEqual(r0, null)
-            }
-            else {
-                assert.strictEqual(r0.value, 1)
-                assert.strictEqual(r0.ind, 2)
+            //標記不被當 0: 搜尋 0 不可找到標記之位置(下溢字串 '1e-400' 亦然, 舊式 Number 轉換會得 0)
+            for (let m of ['-', '1e-400']) {
+                let r0 = fn([m, 5, 1], 0)
+                if (name === 'arrBinarySearch') {
+                    assert.strictEqual(r0, null, `marker=${m}`)
+                }
+                else {
+                    assert.strictEqual(r0.value, 1, `marker=${m}`)
+                    assert.strictEqual(r0.ind, 2, `marker=${m}`)
+                }
             }
         })
 

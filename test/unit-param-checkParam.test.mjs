@@ -35,6 +35,32 @@ describe('_checkParam toNum (dspec §3.1 數字字串之格式)', function() {
         }
     })
 
+    //wsemi isenum(R-PARAM-04 之 O1): 下溢字串(轉換後為 0 而尾數含非零數字)無效, 不再靜默當 0; 尾數全為 0 者為有效之 0; 次正規數有效
+    it('underflow strings are invalid (not silently 0); a zero mantissa is a valid 0; subnormal numbers are valid', function() {
+        for (let v of ['1e-400', '-1e-400', '+1e-400', '4.9e-325', ' 1e-400 ', '0.0001e-400', '9e-99999']) {
+            assert.strictEqual(toNum(v), null, `toNum(${JSON.stringify(v)})`)
+        }
+        for (let [v, e] of [['0e-400', 0], ['0.000e-999', 0], ['5e-324', 5e-324], ['1e-323', 1e-323], ['2.2250738585072014e-308', 2.2250738585072014e-308]]) {
+            assert.strictEqual(toNum(v), e, `toNum(${JSON.stringify(v)})`)
+        }
+    })
+
+    //wsemi isenum 之格式比對為線性時間: 舊自寫正規式 \d+\.?\d*(長數字串後接非法字元)為 O(n^2) 回溯(實測 n=40000 約 3 秒, n 加倍耗時 4 倍);
+    //以長度 50000 之串逐次斷言於 1 秒內判定(線性約 1 毫秒; 舊式每次約 4.6 秒, 首次即失敗, 不致懸置數分鐘)
+    it('a very long digit string followed by an invalid character is judged in linear time', function() {
+        let bads = ['1'.repeat(50000) + 'x', '1'.repeat(50000) + '.' + '1'.repeat(100) + 'x', '1'.repeat(50000) + 'e+']
+        for (let v of bads) {
+            let t0 = Date.now()
+            assert.strictEqual(toNum(v), null)
+            let dt = Date.now() - t0
+            assert.ok(dt < 1000, `judging took ${dt} ms, should be linear (< 1000 ms)`)
+        }
+        for (let v of bads) {
+            assert.strictEqual(chkValue(v, 'x', kNum).ok, false)
+            assert.strictEqual(chkValue([v], 'x', kNumArr).ok, false)
+        }
+    })
+
 })
 
 
@@ -71,6 +97,59 @@ describe('_checkParam chkValue', function() {
         }
         assert.strictEqual(chkValue('5.0', 'x', kPint).v, 5)
         assert.strictEqual(chkValue('1e3', 'x', kPint).v, 1000)
+    })
+
+    //wsemi iseint(R-PARAM 之 O2): 字串轉換後遺失精度者無效(舊式 Number 後 isSafeInteger 會收); 數字(非字串)只看是否為安全整數
+    it('pint: a string that loses precision when converted is invalid (wsemi iseint); the same value as a number type is judged by isSafeInteger', function() {
+        for (let v of ['3.0000000000000001', '1.0000000000000001', '4503599627370496.5', '2.9999999999999999999']) {
+            let r = chkValue(v, 'x', kPint)
+            assert.ok(r.ok === false && r.msg === 'invalid x: must be a positive integer', `kPint ${JSON.stringify(v)}`)
+        }
+        for (let [v, e] of [['3.000', 3], ['00012', 12], ['1.5e1', 15], ['4503599627370496', 4503599627370496], [Number('3.0000000000000001'), 3], [Number('4503599627370496.5'), 4503599627370496]]) {
+            let r = chkValue(v, 'x', kPint)
+            assert.ok(r.ok === true && r.v === e, `kPint ${JSON.stringify(v)}`)
+        }
+    })
+
+    //wsemi isenum 不檢查精度(只擋下溢): 同一字串於 kNum 仍有效, 轉換後使用
+    it('num: a long-fraction string is valid for kNum (isenum checks no precision) and converted', function() {
+        assert.deepStrictEqual(chkValue('3.0000000000000001', 'x', kNum), { ok: true, v: 3, msg: '' })
+        assert.strictEqual(chkValue('1e-400', 'x', kNum).ok, false)
+        assert.strictEqual(chkValue('1e-400', 'x', kPnum).ok, false)
+        assert.strictEqual(chkValue(['1e-400'], 'x', kNumArr).msg, 'invalid x[0]: must be a valid number')
+        assert.strictEqual(chkValue('1e-400', 'x', kNumOr(['speed'])).ok, false)
+    })
+
+    //kFit 保留 +-Infinity(帳本之懲罰值), 其餘依 isenum: 下溢字串、'Infinity' 無效
+    it('fit: +-Infinity are kept; underflow strings and the string Infinity are invalid', function() {
+        assert.strictEqual(chkValue(Infinity, 'f', kFit).v, Infinity)
+        assert.strictEqual(chkValue(-Infinity, 'f', kFit).v, -Infinity)
+        for (let v of ['1e-400', 'Infinity', '-Infinity', '1e400']) {
+            assert.strictEqual(chkValue(v, 'f', kFit).ok, false, JSON.stringify(v))
+        }
+    })
+
+    //N1 元素: 下溢字串非數字, 為標記字串原樣保留(不再被當 0)
+    it('N1 array: an underflow string is a marker string kept as is (not 0)', function() {
+        assert.deepStrictEqual(chkValue([1, '1e-400', '2'], 'arr', kNumArrN1), { ok: true, v: [1, '1e-400', 2], msg: '' })
+    })
+
+    //O3: 函數與非空字串之判定(wsemi isfun、isestr)與原判定相同: 原始值同, 包裝物件非字串, 已撤銷之函數 Proxy 之 typeof 為 function
+    it('fun and str kinds agree with typeof-based judgement on primitives and wrapped objects', function() {
+        let p = Proxy.revocable(function() {}, {})
+        p.revoke()
+        for (let v of [() => 1, async () => 1, function() {}, class A {}, p.proxy, Math.max]) {
+            assert.strictEqual(chkValue(v, 'f', kFun).ok, true)
+        }
+        for (let v of [null, undefined, 0, '', 'f', {}, [], Symbol('s'), 5n, new Boolean(true), new String('f')]) {
+            assert.strictEqual(chkValue(v, 'f', kFun).ok, false)
+        }
+        for (let v of ['a', ' ', '0', 'ZZ-secret-9317', '\u0000']) {
+            assert.strictEqual(chkValue(v, 's', kStr).ok, true, JSON.stringify(v))
+        }
+        for (let v of ['', null, undefined, 0, {}, [], Symbol('s'), 5n, new String('a')]) {
+            assert.strictEqual(chkValue(v, 's', kStr).ok, false)
+        }
     })
 
     it('bol (B1): only true/false (K5)', function() {
@@ -201,29 +280,107 @@ describe('_checkParam parseOpt (dspec §4)', function() {
         }
     })
 
-    it('non-plain-object opt is invalid', function() {
-        for (let opt of ['abc', 5, true, [], new Map(), () => 1, new (class A {})(), SECRET]) {
+    //dspec §4 V4(使用者 2026-11-30 裁示丙): opt 給了而非一般物件時, 無嚴格鍵之宣告表各鍵視為未給取預設(不報錯)
+    it('V4: a non-plain-object opt is treated as not given when the declaration has no strict key', function() {
+        for (let opt of ['abc', 5, true, [], new Map(), () => 1, new (class A {})(), SECRET, otherRealm('[]')]) {
             let r = parseOpt(opt, decl)
-            assert.strictEqual(r.err, 'invalid opt: must be a plain object')
-            assert.strictEqual(r.o, null)
+            assert.strictEqual(r.err, '')
+            assert.deepStrictEqual(r.o, { n: 10, b: true, e: 'a', f: undefined, x: 1 })
         }
     })
 
-    //opt 本身之判定為 wsemi isPlainObj: 判型即拋錯之 opt 回傳訊息而不拋錯; 他 realm 之一般物件為一般物件, 其鍵照常讀取與轉換
-    it('an opt that throws when judged is invalid without throwing; a plain object of another realm is read', function() {
+    //dspec §4 V4 + §11: 宣告 random(決定可重現性之嚴格鍵)之表, 遇非一般物件之 opt 整份拒絕, 訊息不回顯值
+    it('V4: a non-plain-object opt is rejected when the declaration has the strict key random', function() {
+        let decl2 = { ...decl, random: [kFun, undefined] }
+        let decl3 = { random: [kFun, undefined], n: [kPint, 10] } //random 為第一個鍵
+        for (let opt of ['abc', 5, true, [], new Map(), () => 1, new (class A {})(), SECRET, otherRealm('[]')]) {
+            for (let d of [decl2, decl3]) {
+                let r = parseOpt(opt, d)
+                assert.ok(r.err === 'invalid opt: must be a readable object' && r.o === null, 'should be rejected with the fixed message')
+            }
+        }
+    })
+
+    //opt 本身之判定為 wsemi getOptReader(同 isPlainObj): 判型即拋錯之 opt 不拋錯; 他 realm 之一般物件為一般物件, 其鍵照常讀取與轉換
+    it('an opt that throws when judged never throws (not given, or rejected by the strict key); a plain object of another realm is read', function() {
+        let decl2 = { ...decl, random: [kFun, undefined] }
         for (let [label, opt] of [['revoked Proxy', revokedProxy()], ['Proxy whose getPrototypeOf throws', protoThrowProxy()]]) {
             let r
+            let r2
             try {
                 r = parseOpt(opt, decl)
+                r2 = parseOpt(opt, decl2)
             }
             catch (err) {
                 assert.fail(`opt=${label}: must not throw`)
             }
-            assert.ok(r.err === 'invalid opt: must be a plain object' && r.o === null, `opt=${label}: should be invalid`)
+            assert.ok(r.err === '' && r.o !== null && r.o.n === 10, `opt=${label}: not given without a strict key`)
+            assert.ok(r2.err === 'invalid opt: must be a readable object' && r2.o === null, `opt=${label}: rejected with the strict key`)
         }
         let r = parseOpt(otherRealm('{ n: \'5\', b: false }'), decl)
         assert.strictEqual(r.err, '')
         assert.deepStrictEqual(r.o, { n: 5, b: false, e: 'a', f: undefined, x: 1 })
+    })
+
+    //嚴格鍵 random: 未給(undefined、null)取預設, 給了而非函數即拒絕且不改用預設; 讀取拋錯亦拒絕(dspec §4 V4 鍵層)
+    it('strict key random: not given takes the default; a given non-function (including a throwing accessor) is rejected, never replaced by the default', function() {
+        let decl2 = { random: [kFun, undefined], n: [kPint, 10] }
+        for (let opt of [undefined, null, {}, { random: undefined }, { random: null }]) {
+            let r = parseOpt(opt, decl2)
+            assert.ok(r.err === '' && r.o.random === undefined && r.o.n === 10, 'default')
+        }
+        let f = () => 0.5
+        assert.strictEqual(parseOpt({ random: f }, decl2).o.random, f)
+        for (let v of [0, '', false, NaN, 'abc', 5, {}, []]) {
+            let r = parseOpt({ random: v }, decl2)
+            assert.ok(r.err === 'invalid opt.random: must be a function' && r.o === null, 'a given non-function is rejected')
+        }
+        let opt = {}
+        Object.defineProperty(opt, 'random', {
+            enumerable: true,
+            get() {
+                throw new Error(SECRET)
+            },
+        })
+        let r = parseOpt(opt, decl2)
+        assert.ok(r.err === 'invalid opt.random: must be a function' && r.o === null, 'a throwing accessor is rejected with the fixed message')
+    })
+
+    //getOptReader 經 getOwnPropertyDescriptor 讀自有屬性(V11): 包一般物件之 Proxy 之 get 陷阱不被諮詢; 描述子陷阱拋錯為該鍵無效(非嚴格鍵), 嚴格鍵為 invalid opt.random
+    it('a Proxy opt is read through its getOwnPropertyDescriptor trap: the get trap is not consulted; a throwing descriptor trap invalidates the key', function() {
+        let getCalls = 0
+        let p = new Proxy({ n: '5' }, {
+            get() {
+                getCalls++
+                return '99'
+            },
+        })
+        let r = parseOpt(p, { n: [kPint, 10] })
+        assert.ok(r.err === '' && r.o.n === 5, 'the own value 5 is used, not the get trap value 99')
+        assert.strictEqual(getCalls, 0, 'the get trap is not consulted')
+
+        let p2 = new Proxy({ n: 5, random: () => 0.5 }, {
+            getOwnPropertyDescriptor() {
+                throw new Error(SECRET)
+            },
+        })
+        let r2 = parseOpt(p2, { n: [kPint, 10] })
+        assert.ok(r2.err === 'invalid opt.n: must be readable' && r2.o === null, 'non-strict key: invalid')
+        let r3 = parseOpt(p2, { random: [kFun, undefined] })
+        assert.ok(r3.err === 'invalid opt.random: must be a function' && r3.o === null, 'strict key: invalid opt.random')
+    })
+
+    //getOptReader 只讀自有屬性(V4、V11): 原型鏈上之鍵不讀(原型為 Object.prototype 者之繼承鍵; 以污染 Object.prototype 模擬)
+    it('only own properties are read: an inherited key is not read', function() {
+        Object.prototype.zzInherited = '7' // eslint-disable-line no-extend-native
+        try {
+            let r = parseOpt({}, { zzInherited: [kNum, 1] })
+            assert.strictEqual(r.err, '')
+            assert.strictEqual(r.o.zzInherited, 1)
+        }
+        finally {
+            delete Object.prototype.zzInherited
+        }
     })
 
     it('null/undefined key takes the default; a given invalid key is an error and never falls back to the default (K3)', function() {

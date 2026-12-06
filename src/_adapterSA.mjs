@@ -29,7 +29,7 @@ import _modifyParameter from './_modifyParameter.mjs'
 //
 //種類(dspec 輸入參數之檢測機制), 輸入無效時同步 throw Error(訊息格式 `invalid <名稱>: must be <種類描述>`, 不含輸入值):
 //  schema                 非空陣列, 元素為一般物件 { name, values }: name 為非空字串且不得重複, values 為非空陣列(候選值, 任意值)
-//  opt                    一般物件, undefined 或 null 視為未給; 各鍵給了而不符種類即無效, 不改用預設
+//  opt                    一般物件, undefined、null 與非一般物件(陣列、函數、數字、字串、類別實例等)視為未給; 各鍵給了而不符種類即無效, 不改用預設
 //  opt.saInitialTemperature, opt.saAlpha   有效數字(數字字串轉換後使用)
 //  opt.ModeOutLimit       列舉字串 'Mapping' / 'Limit' / 'Random'
 //  feedback(params, fitness)  params 為一般物件; fitness 為適應函數值(數字或數字字串, 轉換後使用, 另收 +-Infinity 作為懲罰值)

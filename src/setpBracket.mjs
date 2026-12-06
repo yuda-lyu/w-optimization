@@ -13,7 +13,7 @@ import { declSetpBracket } from './_optDecl.mjs'
  * @memberOf w-optimization
  * @param {Function} fun 輸入適應函數，將傳入變數x，需回傳適應函數值，以求解最小值所在起訖範圍為目標。種類：函數，必給
  * @param {Number|String} x 輸入初始值數字或數字字串。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效
- * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
+ * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.delta=0.1] 輸入步長，預設0.1。種類：有效數字，正數
  * @param {Number|String} [opt.dxR=2] 輸入步長增長比，預設2。種類：有效數字，正數，或列舉字串'speed'(加速增長)
  * @param {Number|String} [opt.min=-1e20] 輸入搜尋範圍最小值，預設-1e20。種類：有效數字

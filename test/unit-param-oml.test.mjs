@@ -145,6 +145,7 @@ for (let s of specs) {
         pick: pickOml,
         f: fit,
         opt: s.opt,
+        strictOpt: true, //宣告 opt.random(嚴格鍵): opt 本身非一般物件即拒絕(dspec §4 V4)
         gen: [
             { i: 1, name: 'funFit', kind: 'fun' },
         ],
@@ -198,6 +199,7 @@ for (let s of [
         pick: pickOml,
         f: fit,
         opt: s.opt,
+        strictOpt: true, //宣告 opt.random(嚴格鍵): opt 本身非一般物件即拒絕(dspec §4 V4)
         gen: [
             { i: 1, name: 'funFit', kind: 'fun' },
         ],
@@ -214,6 +216,7 @@ runParamSpec({
     args: (ctx) => [dpsOne(), ctx.fun],
     pick: (r) => ({ ps: r.bestSolution.ps, fitness: r.bestSolution.fitness, stopExecutions: r.stopExecutions }),
     f: fit,
+    strictOpt: true, //宣告 opt.random(嚴格鍵): opt 本身非一般物件即拒絕(dspec §4 V4)
     gen: [
         { i: 1, name: 'funFit', kind: 'fun' },
     ],
@@ -291,7 +294,7 @@ for (let [name, fn, opt] of all) {
 
         //spec(dspec N2): dps[i].n 為有效數字且須為正整數, 無效者報錯, 不回顯值
         it('dps[i].n must be a positive integer equal to the length of values', async function() {
-            let bads = invalidNums({ withNull: true, withUndefined: true }).concat([['0', 0], ['-1', -1], ['1.5', 1.5], ['\'1.5\'', '1.5'], ['\'0\'', '0']])
+            let bads = invalidNums({ withNull: true, withUndefined: true }).concat([['0', 0], ['-1', -1], ['1.5', 1.5], ['\'1.5\'', '1.5'], ['\'0\'', '0'], ['\'1.0000000000000001\' (precision lost, wsemi iseint)', '1.0000000000000001'], ['-0', -0], ['\'-0\'', '-0']])
             for (let [label, v] of bads) {
                 let r = await fail(fn, [{ values: [1], n: v }], 'count', opt)
                 assert.strictEqual(r.res, undefined, `n=${label}: should not resolve`)

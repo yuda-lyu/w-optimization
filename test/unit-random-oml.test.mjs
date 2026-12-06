@@ -321,6 +321,7 @@ for (let [name, fn, opt] of entries8) {
         pick: pickOml,
         f: fit0,
         opt,
+        strictOpt: true, //opt.random 為嚴格鍵(dspec §11 決定可重現性之 opt): opt 本身非一般物件即拒絕(dspec §4 V4)
         gen: [],
         opts: [
             { key: 'random', kind: 'fun' },

@@ -34,8 +34,8 @@ Calls that change from silent to error:
 | `{ UseRepeat: 'n' }`, `{ UseHists: 'false' }`, `{ sorted: 1 }` ... | default used (`'n'` still behaved as `true`) | rejects `invalid opt.<key>: must be a boolean` |
 | `{ ModeOutLimit: 'limit' }`, `{ LocalSearchMethod: ['None'] }`, `{ rgaCrossover: 'xxx' }` ... | default used | rejects `invalid opt.<key>: must be one of ...` |
 | `{ funGetBetter: 5 }`, `{ calcFitness: 'x' }`, `{ random: 'x' }` (`opt.random` is new, see `oml*` below) ... | ignored | rejects `invalid opt.<key>: must be a function` |
-| `opt` that is not a plain object (`'abc'`, `5`, `[]`) | ignored | `invalid opt: must be a plain object` |
-| `opt`, a `dps` element, `opt.initSolution`, a `schema` element or the `params` of `feedback` that throws when its prototype is read (a revoked Proxy, a Proxy whose `getPrototypeOf` throws) | `TypeError` (thrown, or the Promise rejected with it) | the usual failure: `invalid opt: must be a plain object`, `invalid dps[0]: must be a plain object` and the like |
+| `opt` that is not a plain object (`'abc'`, `5`, `[]`), see the section "Judgement through wsemi" below | ignored | `oml*`, `sdm`: `invalid opt: must be a readable object`; every other function: treated as not given (all keys take the default) |
+| a `dps` element, `opt.initSolution`, a `schema` element or the `params` of `feedback` that throws when its prototype is read (a revoked Proxy, a Proxy whose `getPrototypeOf` throws) | `TypeError` (thrown, or the Promise rejected with it) | the usual failure: `invalid dps[0]: must be a plain object` and the like |
 | the same values created in another realm (a `vm` context, an iframe) as plain objects | `invalid ...: must be a plain object` | accepted as plain objects |
 | `{ initSolution: ... }` of the wrong shape | ignored (random start) | rejects `invalid opt.initSolution...` |
 | `omlDE` / `omlHS` / `omlRGA` / `_adapterHS` with a too small `Np` / `Ns` for the chosen operator | error text contained the values | `invalid opt.Np: must be at least the minimum required by opt.deMutation` (and the like), no values |
@@ -49,6 +49,25 @@ Calls that change from silent to error:
 | `_adapter*` with an invalid `schema`, `feedback(params, fitness)` with a non-number `fitness` | garbage or `TypeError` | throws `invalid schema...` / `invalid fitness: must be a number or numeric string` |
 
 Other changes: `nelderMead` no longer writes into the array you pass as `params`; `binarySearch` still validates `opt.delta` but does not use it (as before).
+
+### Judgement through wsemi, `opt` that is not a plain object, penalty value `Infinity` with local search
+
+The input checks now use the wsemi judgement functions (`isenum`, `iseint`, `isfun`, `isestr`) and the wsemi `opt` reader (`getOptReader`) instead of the hand-written ones. Results for valid input are unchanged (checked bit for bit against the previous version, with fixed `opt.random` sequences). What changes:
+
+| Call | Before | Now |
+|---|---|---|
+| a numeric string that underflows to 0, such as `'1e-400'` or `'4.9e-325'`, as a valid number (end points, `params`, coefficients, `initSolution.fitness`, the `fitness` of an adapter `feedback`, ...) | accepted, silently used as `0` | rejects `invalid <name>: must be a valid number` (`invalid <name>: must be a number or numeric string` for the two fitness values) (`'0e-400'`, a zero mantissa, is still the valid `0`; `'5e-324'` is a valid subnormal number) |
+| a numeric string of an integer option or `dps[i].n` that loses precision, such as `'3.0000000000000001'`, `'4503599627370496.5'` | accepted (converted to `3`, `4503599627370496`) | rejects `invalid <name>: must be a positive integer` (`'3.0'`, `'1e3'`, `'00012'` are still accepted; a number type is judged as before: a safe integer) |
+| `arrBinarySearch` / `arrBinarySearchClosest` with an underflow string such as `'1e-400'` as an element of `arr` | taken as the number `0` | a marker string, kept in place and ignored by the search |
+| a digit string of tens of thousands of characters followed by an invalid character (such as `'1…1x'`) | quadratic-time check (seconds to minutes) | linear-time check |
+| `opt` that is not a plain object (`'abc'`, `5`, `[]`, a class instance, a `Map`, a function, a revoked Proxy), for `binarySearch`, `arrBinarySearch`, `arrBinarySearchClosest`, `goldenSection`, `goldenSectionLiberate`, `setpBracket`, `nelderMead`, `cobyla`, `limitBFGS` and the four `_adapter*` | `invalid opt: must be a plain object` | treated as not given: every key takes its default (no error) |
+| the same `opt`, for `omlSA`, `omlTA`, `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` and `sdm` (they declare `opt.random`, a key that decides reproducibility and is never replaced by a default) | `invalid opt: must be a plain object` | `invalid opt: must be a readable object` (the message changed, still rejected before any fitness call) |
+| `opt.random` that throws when read (an accessor that throws) | `invalid opt.random: must be readable` | `invalid opt.random: must be a function` |
+| `opt` keys are read as own properties only (each key once), through the wsemi reader | read with `opt[key]` (the prototype chain and a Proxy `get` trap were consulted) | an inherited key is not read, and a Proxy is read through its `getOwnPropertyDescriptor` trap (its `get` trap is not consulted; a throwing trap makes that key invalid `invalid opt.<key>: must be readable`); the reader also reads `opt.debug` (and `opt.funLog` when `debug` is `true`) once, never prints a warning here |
+| `limitBFGS` whose gradient norm is `NaN` or `Infinity` (the fitness function returns `NaN`, or a step lands in an `Infinity` penalty region) | went on iterating with a meaningless norm | rejects `the norm of the gradient was unconverged` (a gradient whose squared components overflow, about 1e154 and above, is also unconverged) |
+| `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` with `LocalSearchMethod` `'SA'` or `'TA'` (the only functions with a `LocalSearchMethod`) when the fitness function returns `Infinity` (a penalty value) for the current best solution | the whole call rejected `invalid opt.saInitialTemperature: must be a valid number` (or `taThresholdInitial`) | works: the initial temperature (SA) or threshold (TA) of the local search is 5% of the fitness, at least 1, and is 1 when the fitness is `±Infinity` |
+
+Not changed: the value of a key that is given but invalid is still an error (never replaced by the default); the return values of the fitness function are still not checked (a `NaN` fitness is rejected later by `opt.initSolution.fitness` when the local search takes it as the start).
 
 ## Installation
 

@@ -1,43 +1,34 @@
 import isPlainObj from 'wsemi/src/isPlainObj.mjs'
+import isenum from 'wsemi/src/isenum.mjs'
+import iseint from 'wsemi/src/iseint.mjs'
+import isfun from 'wsemi/src/isfun.mjs'
+import isestr from 'wsemi/src/isestr.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 
 
 //_checkParam, 輸入參數檢測之共用輔助(依 跨套件規格〈輸入參數之檢測機制〉)
 //
-//wsemi 共用檢測函數(dspec §7)發布後改用之, 屆時本檔刪除; 在此之前全套件之入口只經本檔判定與轉換, 不另寫等價實作
+//判定一律經 wsemi 之判斷函數(isenum、iseint、isfun、isestr、isPlainObj)與 opt 讀取函數(getOptReader), 本檔只留種類宣告、轉換與訊息; 全套件之入口只經本檔判定與轉換, 不另寫等價實作
 //不用 wsemi 之 isnum / cdbl / cint / isbol 作判定: isnum 收 '0x10' 與 'Infinity', cdbl / cint 對非數字回0, isbol 無效即靜默改預設
 //
 //種類(dspec §3):
-//  N2  有效數字     有限number或數字字串(§3.1), 轉換後只用轉換值(K4); '-'、'NP'、''、null、布林、NaN、Infinity、BigInt、包裝物件皆無效
-//      範圍子型     kPnum 正數, kPint 正整數(Number.isSafeInteger, K6)
+//  N2  有效數字     wsemi isenum: 有限number或數字字串(§3.1, 去頭尾空白後十進位寫法, 轉換後為有限數且未下溢), 轉換後只用轉換值(K4); '-'、'NP'、''、null、布林、NaN、Infinity、'1e-400'(下溢)、BigInt、包裝物件皆無效
+//      範圍子型     kPnum 正數, kPint 正整數(wsemi iseint: 安全整數, K6; 字串轉換後遺失精度者如 '3.0000000000000001' 無效)
 //  N1  廣義數字     僅用於陣列元素: 同N2, 但非數字字串(標記字串, 含'')原樣保留且不算錯
 //  B1  布林         只收true/false
-//  F1  函數         typeof為function
+//  F1  函數         wsemi isfun(typeof為function)
 //  O1  一般物件     判定為 wsemi isPlainObj: 原型為Object.prototype或null(含他realm之原生Object原型), 不讀Symbol.toStringTag; 判型即拋錯之值(已撤銷之Proxy)為非一般物件
-//  S1  非空字串     原始字串且長度大於0
+//  S1  非空字串     wsemi isestr: 原始字串且長度大於0
 //  S3  列舉字串     宣告之值之一
 //
 //失敗不拋錯, 回傳 { ok:false, msg }; 訊息格式 `invalid <名稱>: must be <種類描述>`, 不回顯輸入值(dspec §6, K9)
 //失敗通道由各入口依函數型態決定(回傳Promise者reject字串, 同步者throw Error)
 
 
-//數字字串之格式(dspec §3.1): 先去頭尾空白, 十進位寫法, 可帶正負號、小數點、科學記號
-const reNumStr = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/
-
-
 //toNum, 判定N2並轉換, 有效回傳數值, 無效回傳null; 不拋錯, 不呼叫被檢測值之方法
+//判定為wsemi isenum(線性時間之格式比對, 下溢字串如'1e-400'無效), 取值為Number(v)(檢測之值即使用之值)
 function toNum(v) {
-    if (typeof v === 'number') {
-        return Number.isFinite(v) ? v : null
-    }
-    if (typeof v === 'string') {
-        let s = v.trim()
-        if (!reNumStr.test(s)) {
-            return null
-        }
-        let n = Number(s)
-        return Number.isFinite(n) ? n : null
-    }
-    return null
+    return isenum(v) ? Number(v) : null
 }
 
 
@@ -81,13 +72,10 @@ function chkValue(v, name, k) {
     let fail = { ok: false, v: undefined, msg: `invalid ${name}: must be ${k.d}` }
 
     if (k.t === 'num') {
-        let n = toNum(v)
-        if (n === null) {
+        if (!(k.int ? iseint(v) : isenum(v))) {
             return fail
         }
-        if (k.int && !Number.isSafeInteger(n)) {
-            return fail
-        }
+        let n = Number(v)
         if (k.pos && !(n > 0)) {
             return fail
         }
@@ -124,7 +112,7 @@ function chkValue(v, name, k) {
     }
 
     if (k.t === 'fun') {
-        if (typeof v === 'function') {
+        if (isfun(v)) {
             return { ok: true, v, msg: '' }
         }
         return fail
@@ -138,7 +126,7 @@ function chkValue(v, name, k) {
     }
 
     if (k.t === 'str') {
-        if (typeof v === 'string' && v.length > 0) {
+        if (isestr(v)) {
             return { ok: true, v, msg: '' }
         }
         return fail
@@ -180,42 +168,52 @@ function chkValue(v, name, k) {
 }
 
 
-//parseOpt, opt解析, 回傳 { err, o }
+//strictKeys, opt中之嚴格鍵(dspec §11〈決定可重現性之 opt〉): 給了而非函數即拒絕、不改用預設, 且宣告此鍵之函數遇非一般物件之opt即整份拒絕(dspec §4 V4)
+//  random 亂數產生函數: 若改用預設會靜默改用Math.random, 使用端以為可重現而實則不可
+const strictKeys = ['random']
+
+
+//parseOpt, opt解析, 回傳 { err, o }; 讀鍵經 wsemi getOptReader(只讀自有屬性, 每鍵只取一次, 讀取拋錯為該鍵無效)
 //decl: { 鍵: [種類, 預設值] }
-//  - opt為undefined或null視為{}, 其餘非一般物件無效
-//  - 鍵為undefined或null取預設; 給了而不屬該鍵種類者無效, 不改用預設(K3)
+//  - opt為undefined或null視為{}
+//  - opt給了而非一般物件(陣列、函數、數字、字串、類別實例、Map; 或判型即拋錯之已撤銷Proxy; dspec §4 V4): getOptReader 視各鍵為未給(rd.status 為 'absent'), 故各鍵取預設;
+//    唯宣告了嚴格鍵(strictKeys)之函數, 於讀嚴格鍵時 rd.strict 即拋 `invalid opt: must be a readable object` 而整份拒絕(此行為由 getOptReader 提供, 不另寫判斷)
+//  - 鍵為undefined或null取預設; 給了而不屬該鍵種類者無效, 不改用預設(R-PARAM-03); 嚴格鍵經 rd.strict 讀取
 //  - 未宣告之鍵忽略; o為新物件, 只含宣告之鍵, 不改寫呼叫端之opt
-//  - 每鍵只讀一次, 讀取拋錯即無效
 function parseOpt(opt, decl) {
 
-    if (opt === undefined || opt === null) {
-        opt = {}
-    }
-    else if (!isPlainObj(opt)) {
-        return { err: 'invalid opt: must be a plain object', o: null }
-    }
+    let rd = getOptReader('w-optimization', opt)
+    let keys = Object.keys(decl)
 
     let o = {}
-    let keys = Object.keys(decl)
     for (let i = 0; i < keys.length; i++) {
         let key = keys[i]
         let k = decl[key][0]
         let def = decl[key][1]
 
-        let v
-        try {
-            v = opt[key]
-        }
-        catch (err) {
-            return { err: `invalid opt.${key}: must be readable`, o: null }
-        }
-
-        if (v === undefined || v === null) {
-            o[key] = def
+        //嚴格鍵(目前僅opt.random, 種類為函數): 未給取預設, 給了而無效(含讀取拋錯)即拒絕
+        if (strictKeys.indexOf(key) >= 0) {
+            let v
+            try {
+                v = rd.strict(key, undefined, isfun, k.d)
+            }
+            catch (err) {
+                return { err: err.message, o: null }
+            }
+            o[key] = v === undefined ? def : v
             continue
         }
 
-        let r = chkValue(v, `opt.${key}`, k)
+        let st = rd.status(key)
+        if (st === 'absent') {
+            o[key] = def
+            continue
+        }
+        if (st === 'unreadable') {
+            return { err: `invalid opt.${key}: must be readable`, o: null }
+        }
+
+        let r = chkValue(rd.read(key), `opt.${key}`, k)
         if (!r.ok) {
             return { err: r.msg, o: null }
         }

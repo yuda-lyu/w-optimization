@@ -1,9 +1,19 @@
 import map from 'lodash-es/map.js'
+import isenum from 'wsemi/src/isenum.mjs'
 import nelderMead from './nelderMead.mjs'
 import _discreteValue from './_discreteValue.mjs'
 import omlSA from './omlSA.mjs'
 import omlTA from './omlTA.mjs'
 import sdm from './sdm.mjs'
+
+
+//_fitnessScale, 由現解之fitness推得局部搜尋SA之初始溫度、TA之初始門檻: fitness之5%, 至少為1
+//fitness為適應函數之輸出, 允許+-Infinity(不可行點之懲罰值, 規則帳本 R-PARAM 之 kFit, dspec §3.2〈領域特例由套件宣告〉), 亦可能為NaN等非有效數字;
+//此時無從由fitness推得量級, 取中性預設1(即下限, 同fitness不大於20之現解), 不把Infinity或NaN交給下層(下層之saInitialTemperature、taThresholdInitial為有效數字, 收到即整次最佳化reject)
+//有效數字(含數字字串)之結果與原式Math.max(fitness * 0.05, 1)逐位相同
+function _fitnessScale(fitness) {
+    return isenum(fitness) ? Math.max(Number(fitness) * 0.05, 1) : 1
+}
 
 
 //_localSearch, 局部搜尋統一分派, 給5隨機演算法之strategyLocalSearch呼叫
@@ -64,7 +74,7 @@ async function _localSearch(method, currentBest, dps, funFit, calcFitness, ModeO
             ModeOutLimit,
             Nl: 1000,
             NContiguous: 5,
-            saInitialTemperature: Math.max(currentBest.fitness * 0.05, 1),
+            saInitialTemperature: _fitnessScale(currentBest.fitness),
             saAlpha: 0.9,
             UseHists: false,
             random: opt.random,
@@ -81,7 +91,7 @@ async function _localSearch(method, currentBest, dps, funFit, calcFitness, ModeO
             Nl: 1000,
             NContiguous: 5,
             taThresholdType: 'Geometric Series',
-            taThresholdInitial: Math.max(currentBest.fitness * 0.05, 1),
+            taThresholdInitial: _fitnessScale(currentBest.fitness),
             UseHists: false,
             random: opt.random,
         })

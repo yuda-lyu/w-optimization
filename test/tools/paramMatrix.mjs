@@ -14,6 +14,7 @@ import vm from 'vm'
 //  pick      (result) => 供比對之投影(隨機演算法須排除隨機欄位), 預設原樣
 //  gen       一般參數: { i, name, kind: 'fun'|'num'|'arrN2' }
 //  opts      opt鍵: { key, kind: 'num'|'pnum'|'pint'|'bol'|'fun'|'enum'|'numor', val(有效且異於預設之樣本), list(enum列舉) }
+//  strictOpt true表該函數宣告了嚴格鍵(opt.random): opt本身非一般物件即拒絕(dspec §4 V4); 未給或false者非一般物件之opt視為未給
 //
 //種類描述(此處獨立重述, 不引用 src)
 export const SECRET = 'ZZ-secret-9317'
@@ -76,6 +77,8 @@ export function invalidNums({ withNull = true, withUndefined = false } = {}) {
         ['\'0b11\'', '0b11'],
         ['\'1,234\'', '1,234'],
         ['\'1e999\' (overflow)', '1e999'],
+        ['\'1e-400\' (underflow)', '1e-400'],
+        ['\'-4.9e-325\' (underflow)', '-4.9e-325'],
         ['fullwidth digits', '１２３'],
         ['secret string', SECRET],
         ['BigInt', 5n],
@@ -161,6 +164,7 @@ export function assertFail(r, mode, msg, label) {
 export function makeRunner(spec) {
 
     let mode = spec.mode
+    let strictOpt = spec.strictOpt === true
     //投影只對同一結果計算一次(adapter 之投影會操作其狀態, 重複計算會累加)
     let pickRaw = spec.pick || ((r) => r)
     let cache = new WeakMap()
@@ -223,7 +227,7 @@ export function makeRunner(spec) {
         }
     }
 
-    return { newCtx, run, assertOk, DEL, pick, mode }
+    return { newCtx, run, assertOk, DEL, pick, mode, strictOpt }
 }
 
 
@@ -231,7 +235,7 @@ export function makeRunner(spec) {
 export function runParamSpec(spec) {
 
     let R = makeRunner(spec)
-    let { newCtx, run, assertOk, DEL, pick, mode } = R
+    let { newCtx, run, assertOk, DEL, pick, mode, strictOpt } = R
 
     describe(`${spec.name} params`, function() {
 
@@ -242,18 +246,25 @@ export function runParamSpec(spec) {
             assertOk(r, 'base')
         })
 
-        //opt本身: 非一般物件為無效; undefined、null、{}、未宣告之鍵皆視同未給(取預設)
-        it('opt itself: non-plain-object is invalid; undefined/null/{}/unknown key is treated as not given', async function() {
+        //opt本身(dspec §4 V4): 非一般物件時, 宣告了嚴格鍵(opt.random, strictOpt: true)之函數拒絕, 其餘函數各鍵視為未給(取預設);
+        //undefined、null、{}、未宣告之鍵皆視同未給(取預設)
+        it(strictOpt ? 'opt itself: non-plain-object is invalid (opt.random is a strict key); undefined/null/{}/unknown key is treated as not given' : 'opt itself: non-plain-object is treated as not given (no strict key); undefined/null/{}/unknown key is treated as not given', async function() {
+            let ctx0 = newCtx()
+            let r0 = await run(ctx0, { opt: undefined })
+            assertOk(r0, 'opt=undefined')
             let bads = [['string', 'abc'], ['number', 5], ['true', true], ['array', []], ['Map', new Map()], ['function', () => {}], ['class instance', new (class A {})()], ['secret string', SECRET], ['revoked Proxy', revokedProxy()], ['Proxy whose getPrototypeOf throws', protoThrowProxy()], ['array of another realm', otherRealm('[]')]]
             for (let [label, v] of bads) {
                 let ctx = newCtx()
                 let r = await run(ctx, { opt: v })
-                assertFail(r, mode, 'invalid opt: must be a plain object', `opt=${label}`)
-                assert.strictEqual(ctx.calls, 0, `opt=${label}: fun must not be called`)
+                if (strictOpt) {
+                    assertFail(r, mode, 'invalid opt: must be a readable object', `opt=${label}`)
+                    assert.strictEqual(ctx.calls, 0, `opt=${label}: fun must not be called`)
+                }
+                else {
+                    assertOk(r, `opt=${label}`)
+                    assert.deepStrictEqual(pick(r.v), pick(r0.v), `opt=${label}: should equal the result of not giving opt`)
+                }
             }
-            let ctx0 = newCtx()
-            let r0 = await run(ctx0, { opt: undefined })
-            assertOk(r0, 'opt=undefined')
             for (let [label, v] of [['null', null], ['{}', {}], ['unknown key', { zzzUnknown: 1 }], ['null-prototype object', Object.assign(Object.create(null), {})], ['plain object of another realm', otherRealm('{}')]]) {
                 let ctx = newCtx()
                 let r = await run(ctx, { opt: v })
@@ -366,7 +377,7 @@ export function runParamSpec(spec) {
                         bads.push(['0', 0], ['-1', -1], ['\'0\'', '0'], ['\'-1\'', '-1'], ['-0', -0])
                     }
                     if (o.kind === 'pint') {
-                        bads.push(['1.5', 1.5], ['\'1.5\'', '1.5'], ['2^53', 2 ** 53], ['\'9007199254740993\'', '9007199254740993'])
+                        bads.push(['1.5', 1.5], ['\'1.5\'', '1.5'], ['2^53', 2 ** 53], ['\'9007199254740993\'', '9007199254740993'], ['\'1.0000000000000001\' (precision lost)', '1.0000000000000001'], ['\'4503599627370496.5\' (precision lost)', '4503599627370496.5'])
                     }
                     for (let [label, v] of bads) {
                         let c2 = newCtx()
