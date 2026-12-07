@@ -1,12 +1,13 @@
 {
   "name": "w-optimization",
-  "version": "1.0.97",
+  "version": "1.0.98",
+  "description": "數值最佳化與搜尋演算法之工具集",
   "main": "dist/w-optimization.umd.js",
   "dependencies": {
-    "wsemi": "^1.9.106"
+    "wsemi": "^1.9.107"
   },
   "devDependencies": {
-    "w-package-tools": "^1.1.36"
+    "w-package-tools": "^1.1.37"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
@@ -22,7 +23,15 @@
     "optimization",
     "algorithm",
     "nodejs",
-    "browser"
+    "browser",
+    "最佳化",
+    "nelder-mead",
+    "BFGS",
+    "genetic-algorithm",
+    "particle-swarm",
+    "simulated-annealing",
+    "golden-section",
+    "binary-search"
   ],
   "author": "yuda-lyu(semisphere)",
   "license": "MIT"

@@ -8,66 +8,41 @@ A tool for optimization algorithm.
 [![npm download](https://img.shields.io/npm/dm/w-optimization.svg)](https://npmjs.org/package/w-optimization) 
 [![jsdelivr download](https://img.shields.io/jsdelivr/npm/hm/w-optimization.svg)](https://www.jsdelivr.com/package/npm/w-optimization)
 
-## Documentation
-To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-optimization/global.html).
+## 定位
+數值最佳化與搜尋演算法之工具集
 
-## Breaking changes
+## 何時用 / 不適用
+- 適用:自訂函數求最小值:多維用 `nelderMead`、`cobyla`、`limitBFGS`,一維用 `goldenSection` 系列;求最大值請自行取負
+- 適用:以自訂誤差函數做參數擬合
+- 適用:離散設計變數之最佳化(`sdm`、`omlSA`、`omlTA`、`omlDE`、`omlRGA`、`omlHS`、`omlPSO`、`omlACO`,可給 `opt.random` 重現結果)
+- 適用:陣列二分搜尋(`arrBinarySearch`、`arrBinarySearchClosest`)
+- 不適用:帶限制條件之最佳化(公開之 `cobyla` 未開放限制式)
+- 不適用:線性、多項式、冪次等迴歸,請用 `w-statistic`
 
-### Input parameters are checked strictly (no silent fallback)
+## API 一覽
+<!-- wpt:api:start -->
 
-Every public function now checks its input parameters by kind, converts numeric strings once, and uses the converted value. Calls that used to be accepted silently (default substituted, garbage computed) now fail.
+| 名稱 | 參數 | 說明 |
+| --- | --- | --- |
+| WOptimization.arrBinarySearch | arr, x, [opt], [opt.sorted] | 陣列二分搜尋法 |
+| WOptimization.arrBinarySearchClosest | arr, x, [opt], [opt.sorted] | 陣列二分搜尋法，求最接近值 |
+| WOptimization.binarySearch | fun, xMin, xMax, [opt], [opt.delta], [opt.maxIterations] | 二分搜尋法 |
+| WOptimization.cobyla | fun, params, [opt], [opt.maxIterations], [opt.rhobeg], [opt.rhoend] | Michael J. D. Powell之Cobyla求解器 |
+| WOptimization.goldenSection | fun, xL, xU, [opt], [opt.minTolerance], [opt.maxIterations] | 黃金比例搜尋法(1維)，求解最小值所在 |
+| WOptimization.goldenSectionLiberate | fun, x, [opt], [opt.min], [opt.max], [opt.delta], [opt.dxR], [opt.minTolerance], [opt.maxIterations] | 黃金比例搜尋法(1維)，求解最小值所在 |
+| WOptimization.limitBFGS | fun, params, [opt], [opt.maxIterations], [opt.minTolerance], [opt.delta] | L-BFGS法 |
+| WOptimization.nelderMead | fun, params, [opt], [opt.maxIterations], [opt.nonZeroDelta], [opt.delta], [opt.minErrorDelta], [opt.minTolerance], [opt.rho], [opt.chi], [opt.psi], [opt.sigma] | 下山單純形法 |
+| WOptimization.setpBracket | fun, x, [opt], [opt.delta], [opt.dxR], [opt.min], [opt.max] | 步階搜尋法(1維)，求解最小值所在起訖範圍 |
+| WOptimization.sdm | dps, funFit, [opt], [opt.sdmMode], [opt.ModeOutLimit], [opt.calcFitness], [opt.initSolution], [opt.random] | 最陡下降法(Steepest Descent Method) |
+| WOptimization.omlSA | dps, funFit, [opt], [opt.Nl], [opt.NContiguous], [opt.NCore], [opt.ModeOutLimit], [opt.saInitialTemperature], [opt.saAlpha], [opt.UseHists], [opt.funGetBetter], [opt.funEndLoop], [opt.calcFitness], [opt.initSolution], [opt.random] | 模擬退火(Simulated Annealing) |
+| WOptimization.omlTA | dps, funFit, [opt], [opt.Nl], [opt.NContiguous], [opt.NCore], [opt.ModeOutLimit], [opt.taThresholdType], [opt.taThresholdInitial], [opt.UseHists], [opt.funGetBetter], [opt.funEndLoop], [opt.calcFitness], [opt.initSolution], [opt.random] | 門檻接受法(Threshold Accepting，SA之確定性變體) |
+| WOptimization.omlDE | dps, funFit, [opt], [opt.Ng], [opt.Np], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.deCrossoverFactorStart], [opt.deCrossoverFactorEnd], [opt.deCrossoverFactorDynamic], [opt.deFStart], [opt.deFEnd], [opt.deFDynamic], [opt.deLandaStart], [opt.deLandaEnd], [opt.deLandaDynamic], [opt.deMutation], [opt.random] | 差分演化法(Differential Evolution) |
+| WOptimization.omlRGA | dps, funFit, [opt], [opt.Ng], [opt.Np], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.rgaMutationRateStart], [opt.rgaMutationRateEnd], [opt.rgaMutationRateDynamic], [opt.rgaSelection], [opt.rgaCrossover], [opt.rgaMutation], [opt.rgaElitism], [opt.random] | 實數編碼基因演算法(Real-coded Genetic Algorithm) |
+| WOptimization.omlHS | dps, funFit, [opt], [opt.Ni], [opt.Ns], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.hsHMCRStart], [opt.hsHMCREnd], [opt.hsHMCRDynamic], [opt.hsPARStart], [opt.hsPAREnd], [opt.hsPARDynamic], [opt.hsHMC], [opt.hsPA], [opt.random] | 和聲搜尋演算法(Harmony Search) |
+| WOptimization.omlPSO | dps, funFit, [opt], [opt.Nl], [opt.Np], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funEndLoop], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.psoC1Start], [opt.psoC1End], [opt.psoC1Dynamic], [opt.psoC2Start], [opt.psoC2End], [opt.psoC2Dynamic], [opt.psoBeta], [opt.psoGamma], [opt.psoInertiaMin], [opt.random] | 粒子群最佳化(Particle Swarm Optimization) |
+| WOptimization.omlACO | dps, funFit, [opt], [opt.Nl], [opt.Na], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.ModeOutLimit], [opt.UseForcedExplore], [opt.funGetBetter], [opt.funEndLoop], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.acoExploitationRateStart], [opt.acoExploitationRateEnd], [opt.acoExploitationRateDynamic], [opt.acoAlphaStart], [opt.acoAlphaEnd], [opt.acoAlphaDynamic], [opt.acoRoStart], [opt.acoRoEnd], [opt.acoRoDynamic], [opt.random] | 蟻群最佳化(Ant Colony Optimization) |
 
-* **Failure channel**: functions that return a Promise (`goldenSection`, `goldenSectionLiberate`, `setpBracket`, `nelderMead`, `cobyla`, `limitBFGS`, `sdm`, `omlSA`, `omlTA`, `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO`) **reject with a string**; synchronous functions (`binarySearch`, `arrBinarySearch`, `arrBinarySearchClosest`, `_adapterACO`, `_adapterHS`, `_adapterSA`, `_adapterTA` and their `feedback`) **throw an Error**. Message format: `invalid <name>: must be <kind>`, e.g. `invalid xL: must be a valid number`, `invalid params[1]: must be a valid number`, `invalid opt.UseRepeat: must be a boolean`. The message never contains the input value. (`sdm` and the `oml*` functions used to reject with an `Error` object for `dps` problems; they now reject with a string like the others.)
-* **Valid number** (end points, initial values, search target, array elements of `params`, coefficients): a finite number or a decimal numeric string such as `'12'`, `' 1.5 '`, `'-0.5'`, `'1.2e-5'`. A numeric string is converted and only the converted number is used, so `goldenSection(f, '1', '5')` equals `goldenSection(f, 1, 5)` (it used to return `{ x: '1', y: 4 }`). `'-'`, `'NP'`, `''`, `null`, `true`/`false`, `NaN`, `Infinity`, `'Infinity'`, `'0x10'`, BigInt and wrapped objects are invalid and are never treated as 0.
-* **Positive number** (tolerances, steps, radii) and **positive integer** (iteration and population counts): the same as valid number plus the range.
-* **Boolean options** accept only `true`/`false` (`'n'`, `'false'`, `1`, `0` are invalid), **enumerated options** accept only the listed strings (case sensitive), **callbacks** must be functions.
-* `opt` may be omitted (`undefined`/`null`); each key may be `undefined`/`null` (default is used). **A key that is given but invalid is an error and never falls back to the default.**
-* **Plain object** (`opt`, each element of `dps` and `schema`, `opt.initSolution`, the `params` of `feedback`): judged by wsemi `isPlainObj`, only by the prototype (`Object.prototype` or `null`, including the `Object.prototype` of another realm such as a `vm` context or an iframe; `Symbol.toStringTag` is not read). A value that throws when judged (a revoked Proxy) is not a plain object.
-
-Calls that change from silent to error:
-
-| Call | Before | Now |
-|---|---|---|
-| `goldenSection(f, 0, Infinity)`, any end point / initial value / target that is not a valid number | resolved a meaningless result (`NaN`/`null`) | rejects `invalid xU: must be a valid number` |
-| `nelderMead(f, ['NP'])`, `cobyla`, `limitBFGS` with a non-number in `params` | ran to the iteration limit and returned `{ x: ['NP'], y: null }` | rejects `invalid params[0]: must be a valid number` |
-| `{ minTolerance: 'abc' }`, `{ maxIterations: 0 }`, `{ Nl: -1 }`, `{ Np: 1.5 }`, `{ delta: 0 }` ... | default used | rejects `invalid opt.<key>: must be a positive number` / `a positive integer` / `a valid number` |
-| `{ UseRepeat: 'n' }`, `{ UseHists: 'false' }`, `{ sorted: 1 }` ... | default used (`'n'` still behaved as `true`) | rejects `invalid opt.<key>: must be a boolean` |
-| `{ ModeOutLimit: 'limit' }`, `{ LocalSearchMethod: ['None'] }`, `{ rgaCrossover: 'xxx' }` ... | default used | rejects `invalid opt.<key>: must be one of ...` |
-| `{ funGetBetter: 5 }`, `{ calcFitness: 'x' }`, `{ random: 'x' }` (`opt.random` is new, see `oml*` below) ... | ignored | rejects `invalid opt.<key>: must be a function` |
-| `opt` that is not a plain object (`'abc'`, `5`, `[]`), see the section "Judgement through wsemi" below | ignored | `oml*`, `sdm`: `invalid opt: must be a readable object`; every other function: treated as not given (all keys take the default) |
-| a `dps` element, `opt.initSolution`, a `schema` element or the `params` of `feedback` that throws when its prototype is read (a revoked Proxy, a Proxy whose `getPrototypeOf` throws) | `TypeError` (thrown, or the Promise rejected with it) | the usual failure: `invalid dps[0]: must be a plain object` and the like |
-| the same values created in another realm (a `vm` context, an iframe) as plain objects | `invalid ...: must be a plain object` | accepted as plain objects |
-| `{ initSolution: ... }` of the wrong shape | ignored (random start) | rejects `invalid opt.initSolution...` |
-| `omlDE` / `omlHS` / `omlRGA` / `_adapterHS` with a too small `Np` / `Ns` for the chosen operator | error text contained the values | `invalid opt.Np: must be at least the minimum required by opt.deMutation` (and the like), no values |
-| `dps` with `n` as a numeric string | rejected (`n !== values.length`) | accepted, converted; your `dps` is not modified |
-| `arrBinarySearch(arr, x)` / `arrBinarySearchClosest` with a non-array `arr` | returned `null` | throws `invalid arr: must be an array` |
-| `arr` elements `null`, `true`, `NaN`, `Infinity`, objects | silently dropped | throws `invalid arr[i]: ...` |
-| `arr` marker strings (`'-'`, `'NP'`, `''`) | dropped, so `ind` was the index in the filtered array | kept in place and ignored by the search; `ind` is the index in your array |
-| `arrBinarySearch(arr, '3')` | never found (strict `===`) | the target is converted and found |
-| `arrBinarySearchClosest([], x)` / array without numbers | `null` or an object with `null` fields | `null` |
-| `setpBracket(f, x, { dxR: 3 })` | `dxR` was ignored | `dxR` (positive number, or `'speed'`) takes effect |
-| `_adapter*` with an invalid `schema`, `feedback(params, fitness)` with a non-number `fitness` | garbage or `TypeError` | throws `invalid schema...` / `invalid fitness: must be a number or numeric string` |
-
-Other changes: `nelderMead` no longer writes into the array you pass as `params`; `binarySearch` still validates `opt.delta` but does not use it (as before).
-
-### Judgement through wsemi, `opt` that is not a plain object, penalty value `Infinity` with local search
-
-The input checks now use the wsemi judgement functions (`isenum`, `iseint`, `isfun`, `isestr`) and the wsemi `opt` reader (`getOptReader`) instead of the hand-written ones. Results for valid input are unchanged (checked bit for bit against the previous version, with fixed `opt.random` sequences). What changes:
-
-| Call | Before | Now |
-|---|---|---|
-| a numeric string that underflows to 0, such as `'1e-400'` or `'4.9e-325'`, as a valid number (end points, `params`, coefficients, `initSolution.fitness`, the `fitness` of an adapter `feedback`, ...) | accepted, silently used as `0` | rejects `invalid <name>: must be a valid number` (`invalid <name>: must be a number or numeric string` for the two fitness values) (`'0e-400'`, a zero mantissa, is still the valid `0`; `'5e-324'` is a valid subnormal number) |
-| a numeric string of an integer option or `dps[i].n` that loses precision, such as `'3.0000000000000001'`, `'4503599627370496.5'` | accepted (converted to `3`, `4503599627370496`) | rejects `invalid <name>: must be a positive integer` (`'3.0'`, `'1e3'`, `'00012'` are still accepted; a number type is judged as before: a safe integer) |
-| `arrBinarySearch` / `arrBinarySearchClosest` with an underflow string such as `'1e-400'` as an element of `arr` | taken as the number `0` | a marker string, kept in place and ignored by the search |
-| a digit string of tens of thousands of characters followed by an invalid character (such as `'1…1x'`) | quadratic-time check (seconds to minutes) | linear-time check |
-| `opt` that is not a plain object (`'abc'`, `5`, `[]`, a class instance, a `Map`, a function, a revoked Proxy), for `binarySearch`, `arrBinarySearch`, `arrBinarySearchClosest`, `goldenSection`, `goldenSectionLiberate`, `setpBracket`, `nelderMead`, `cobyla`, `limitBFGS` and the four `_adapter*` | `invalid opt: must be a plain object` | treated as not given: every key takes its default (no error) |
-| the same `opt`, for `omlSA`, `omlTA`, `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` and `sdm` (they declare `opt.random`, a key that decides reproducibility and is never replaced by a default) | `invalid opt: must be a plain object` | `invalid opt: must be a readable object` (the message changed, still rejected before any fitness call) |
-| `opt.random` that throws when read (an accessor that throws) | `invalid opt.random: must be readable` | `invalid opt.random: must be a function` |
-| `opt` keys are read as own properties only (each key once), through the wsemi reader | read with `opt[key]` (the prototype chain and a Proxy `get` trap were consulted) | an inherited key is not read, and a Proxy is read through its `getOwnPropertyDescriptor` trap (its `get` trap is not consulted; a throwing trap makes that key invalid `invalid opt.<key>: must be readable`); the reader also reads `opt.debug` (and `opt.funLog` when `debug` is `true`) once, never prints a warning here |
-| `limitBFGS` whose gradient norm is `NaN` or `Infinity` (the fitness function returns `NaN`, or a step lands in an `Infinity` penalty region) | went on iterating with a meaningless norm | rejects `the norm of the gradient was unconverged` (a gradient whose squared components overflow, about 1e154 and above, is also unconverged) |
-| `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` with `LocalSearchMethod` `'SA'` or `'TA'` (the only functions with a `LocalSearchMethod`) when the fitness function returns `Infinity` (a penalty value) for the current best solution | the whole call rejected `invalid opt.saInitialTemperature: must be a valid number` (or `taThresholdInitial`) | works: the initial temperature (SA) or threshold (TA) of the local search is 5% of the fitness, at least 1, and is 1 when the fitness is `±Infinity` |
-
-Not changed: the value of a key that is given but invalid is still an error (never replaced by the default); the return values of the fitness function are still not checked (a `NaN` fitness is rejected later by `opt.initSolution.fitness` when the local search takes it as the start).
+<!-- wpt:api:end -->
 
 ## Installation
 
@@ -381,3 +356,86 @@ test()
 
 ```
 
+## 用法
+```alias
+import wo from 'w-optimization'
+
+async function test() {
+
+    //以度為單位之sin函數求最小值, 初始值0
+    async function fun(params) {
+        let x = params[0] / 180 * Math.PI
+        return Math.sin(x)
+    }
+
+    console.log(await wo.nelderMead(fun, [0]))
+    // => { count: 78, y: -1, x: [ -90.0000000000001 ] }
+
+}
+
+test()
+    .catch((err) => {
+        console.log(err)
+    })
+```
+
+## Breaking changes
+
+### Input parameters are checked strictly (no silent fallback)
+
+Every public function now checks its input parameters by kind, converts numeric strings once, and uses the converted value. Calls that used to be accepted silently (default substituted, garbage computed) now fail.
+
+* **Failure channel**: functions that return a Promise (`goldenSection`, `goldenSectionLiberate`, `setpBracket`, `nelderMead`, `cobyla`, `limitBFGS`, `sdm`, `omlSA`, `omlTA`, `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO`) **reject with a string**; synchronous functions (`binarySearch`, `arrBinarySearch`, `arrBinarySearchClosest`, `_adapterACO`, `_adapterHS`, `_adapterSA`, `_adapterTA` and their `feedback`) **throw an Error**. Message format: `invalid <name>: must be <kind>`, e.g. `invalid xL: must be a valid number`, `invalid params[1]: must be a valid number`, `invalid opt.UseRepeat: must be a boolean`. The message never contains the input value. (`sdm` and the `oml*` functions used to reject with an `Error` object for `dps` problems; they now reject with a string like the others.)
+* **Valid number** (end points, initial values, search target, array elements of `params`, coefficients): a finite number or a decimal numeric string such as `'12'`, `' 1.5 '`, `'-0.5'`, `'1.2e-5'`. A numeric string is converted and only the converted number is used, so `goldenSection(f, '1', '5')` equals `goldenSection(f, 1, 5)` (it used to return `{ x: '1', y: 4 }`). `'-'`, `'NP'`, `''`, `null`, `true`/`false`, `NaN`, `Infinity`, `'Infinity'`, `'0x10'`, BigInt and wrapped objects are invalid and are never treated as 0.
+* **Positive number** (tolerances, steps, radii) and **positive integer** (iteration and population counts): the same as valid number plus the range.
+* **Boolean options** accept only `true`/`false` (`'n'`, `'false'`, `1`, `0` are invalid), **enumerated options** accept only the listed strings (case sensitive), **callbacks** must be functions.
+* `opt` may be omitted (`undefined`/`null`); each key may be `undefined`/`null` (default is used). **A key that is given but invalid is an error and never falls back to the default.**
+* **Plain object** (`opt`, each element of `dps` and `schema`, `opt.initSolution`, the `params` of `feedback`): judged by wsemi `isPlainObj`, only by the prototype (`Object.prototype` or `null`, including the `Object.prototype` of another realm such as a `vm` context or an iframe; `Symbol.toStringTag` is not read). A value that throws when judged (a revoked Proxy) is not a plain object.
+
+Calls that change from silent to error:
+
+| Call | Before | Now |
+|---|---|---|
+| `goldenSection(f, 0, Infinity)`, any end point / initial value / target that is not a valid number | resolved a meaningless result (`NaN`/`null`) | rejects `invalid xU: must be a valid number` |
+| `nelderMead(f, ['NP'])`, `cobyla`, `limitBFGS` with a non-number in `params` | ran to the iteration limit and returned `{ x: ['NP'], y: null }` | rejects `invalid params[0]: must be a valid number` |
+| `{ minTolerance: 'abc' }`, `{ maxIterations: 0 }`, `{ Nl: -1 }`, `{ Np: 1.5 }`, `{ delta: 0 }` ... | default used | rejects `invalid opt.<key>: must be a positive number` / `a positive integer` / `a valid number` |
+| `{ UseRepeat: 'n' }`, `{ UseHists: 'false' }`, `{ sorted: 1 }` ... | default used (`'n'` still behaved as `true`) | rejects `invalid opt.<key>: must be a boolean` |
+| `{ ModeOutLimit: 'limit' }`, `{ LocalSearchMethod: ['None'] }`, `{ rgaCrossover: 'xxx' }` ... | default used | rejects `invalid opt.<key>: must be one of ...` |
+| `{ funGetBetter: 5 }`, `{ calcFitness: 'x' }`, `{ random: 'x' }` (`opt.random` is new, see `oml*` below) ... | ignored | rejects `invalid opt.<key>: must be a function` |
+| `opt` that is not a plain object (`'abc'`, `5`, `[]`), see the section "Judgement through wsemi" below | ignored | `oml*`, `sdm`: `invalid opt: must be a readable object`; every other function: treated as not given (all keys take the default) |
+| a `dps` element, `opt.initSolution`, a `schema` element or the `params` of `feedback` that throws when its prototype is read (a revoked Proxy, a Proxy whose `getPrototypeOf` throws) | `TypeError` (thrown, or the Promise rejected with it) | the usual failure: `invalid dps[0]: must be a plain object` and the like |
+| the same values created in another realm (a `vm` context, an iframe) as plain objects | `invalid ...: must be a plain object` | accepted as plain objects |
+| `{ initSolution: ... }` of the wrong shape | ignored (random start) | rejects `invalid opt.initSolution...` |
+| `omlDE` / `omlHS` / `omlRGA` / `_adapterHS` with a too small `Np` / `Ns` for the chosen operator | error text contained the values | `invalid opt.Np: must be at least the minimum required by opt.deMutation` (and the like), no values |
+| `dps` with `n` as a numeric string | rejected (`n !== values.length`) | accepted, converted; your `dps` is not modified |
+| `arrBinarySearch(arr, x)` / `arrBinarySearchClosest` with a non-array `arr` | returned `null` | throws `invalid arr: must be an array` |
+| `arr` elements `null`, `true`, `NaN`, `Infinity`, objects | silently dropped | throws `invalid arr[i]: ...` |
+| `arr` marker strings (`'-'`, `'NP'`, `''`) | dropped, so `ind` was the index in the filtered array | kept in place and ignored by the search; `ind` is the index in your array |
+| `arrBinarySearch(arr, '3')` | never found (strict `===`) | the target is converted and found |
+| `arrBinarySearchClosest([], x)` / array without numbers | `null` or an object with `null` fields | `null` |
+| `setpBracket(f, x, { dxR: 3 })` | `dxR` was ignored | `dxR` (positive number, or `'speed'`) takes effect |
+| `_adapter*` with an invalid `schema`, `feedback(params, fitness)` with a non-number `fitness` | garbage or `TypeError` | throws `invalid schema...` / `invalid fitness: must be a number or numeric string` |
+
+Other changes: `nelderMead` no longer writes into the array you pass as `params`; `binarySearch` still validates `opt.delta` but does not use it (as before).
+
+### Judgement through wsemi, `opt` that is not a plain object, penalty value `Infinity` with local search
+
+The input checks now use the wsemi judgement functions (`isenum`, `iseint`, `isfun`, `isestr`) and the wsemi `opt` reader (`getOptReader`) instead of the hand-written ones. Results for valid input are unchanged (checked bit for bit against the previous version, with fixed `opt.random` sequences). What changes:
+
+| Call | Before | Now |
+|---|---|---|
+| a numeric string that underflows to 0, such as `'1e-400'` or `'4.9e-325'`, as a valid number (end points, `params`, coefficients, `initSolution.fitness`, the `fitness` of an adapter `feedback`, ...) | accepted, silently used as `0` | rejects `invalid <name>: must be a valid number` (`invalid <name>: must be a number or numeric string` for the two fitness values) (`'0e-400'`, a zero mantissa, is still the valid `0`; `'5e-324'` is a valid subnormal number) |
+| a numeric string of an integer option or `dps[i].n` that loses precision, such as `'3.0000000000000001'`, `'4503599627370496.5'` | accepted (converted to `3`, `4503599627370496`) | rejects `invalid <name>: must be a positive integer` (`'3.0'`, `'1e3'`, `'00012'` are still accepted; a number type is judged as before: a safe integer) |
+| `arrBinarySearch` / `arrBinarySearchClosest` with an underflow string such as `'1e-400'` as an element of `arr` | taken as the number `0` | a marker string, kept in place and ignored by the search |
+| a digit string of tens of thousands of characters followed by an invalid character (such as `'1…1x'`) | quadratic-time check (seconds to minutes) | linear-time check |
+| `opt` that is not a plain object (`'abc'`, `5`, `[]`, a class instance, a `Map`, a function, a revoked Proxy), for `binarySearch`, `arrBinarySearch`, `arrBinarySearchClosest`, `goldenSection`, `goldenSectionLiberate`, `setpBracket`, `nelderMead`, `cobyla`, `limitBFGS` and the four `_adapter*` | `invalid opt: must be a plain object` | treated as not given: every key takes its default (no error) |
+| the same `opt`, for `omlSA`, `omlTA`, `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` and `sdm` (they declare `opt.random`, a key that decides reproducibility and is never replaced by a default) | `invalid opt: must be a plain object` | `invalid opt: must be a readable object` (the message changed, still rejected before any fitness call) |
+| `opt.random` that throws when read (an accessor that throws) | `invalid opt.random: must be readable` | `invalid opt.random: must be a function` |
+| `opt` keys are read as own properties only (each key once), through the wsemi reader | read with `opt[key]` (the prototype chain and a Proxy `get` trap were consulted) | an inherited key is not read, and a Proxy is read through its `getOwnPropertyDescriptor` trap (its `get` trap is not consulted; a throwing trap makes that key invalid `invalid opt.<key>: must be readable`); the reader also reads `opt.debug` (and `opt.funLog` when `debug` is `true`) once, never prints a warning here |
+| `limitBFGS` whose gradient norm is `NaN` or `Infinity` (the fitness function returns `NaN`, or a step lands in an `Infinity` penalty region) | went on iterating with a meaningless norm | rejects `the norm of the gradient was unconverged` (a gradient whose squared components overflow, about 1e154 and above, is also unconverged) |
+| `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` with `LocalSearchMethod` `'SA'` or `'TA'` (the only functions with a `LocalSearchMethod`) when the fitness function returns `Infinity` (a penalty value) for the current best solution | the whole call rejected `invalid opt.saInitialTemperature: must be a valid number` (or `taThresholdInitial`) | works: the initial temperature (SA) or threshold (TA) of the local search is 5% of the fitness, at least 1, and is 1 when the fitness is `±Infinity` |
+
+Not changed: the value of a key that is given but invalid is still an error (never replaced by the default); the return values of the fitness function are still not checked (a `NaN` fitness is rejected later by `opt.initSolution.fitness` when the local search takes it as the start).
+
+## Documentation
+To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-optimization/global.html).
