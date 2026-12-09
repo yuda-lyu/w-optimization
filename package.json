@@ -1,10 +1,10 @@
 {
   "name": "w-optimization",
-  "version": "1.0.102",
+  "version": "1.0.103",
   "description": "數值最佳化與搜尋演算法之工具集",
   "main": "dist/w-optimization.umd.js",
   "dependencies": {
-    "wsemi": "^1.9.111"
+    "wsemi": "^1.9.112"
   },
   "devDependencies": {
     "w-package-tools": "^1.1.40"
