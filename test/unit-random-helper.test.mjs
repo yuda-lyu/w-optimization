@@ -140,6 +140,16 @@ describe('_makeRandom', function() {
         assert.deepStrictEqual(R.randIntsNdp(5, 5, 3), [5], 'n larger than the range gives the range')
     })
 
+    //spec(跨套件規格〈函數歸屬與數值計算來源〉): 取整數為 wsemi 之函數, 其範圍檢查亦同: 端點數超出安全整數時拒絕且不取亂數; randIntsNdp 之 n 非正整數時用 1
+    it('R1: a range whose size is not a safe integer is rejected without drawing; randIntsNdp with n = 0 gives one element', function() {
+        let { f, st } = scripted([0.5])
+        let R = _makeRandom(f)
+        assert.throws(() => R.randInt(-(2 ** 52), 2 ** 52), (err) => err instanceof Error && err.message === 'invalid vend: must make vend - vstart + 1 a safe integer')
+        assert.strictEqual(st.n, 0)
+        assert.deepStrictEqual(R.randIntsNdp(0, 3, 0), [2])
+        assert.strictEqual(st.n, 1)
+    })
+
     it('R1: randIntsNdp rejects lo > hi and does not use Math.random', async function() {
         let R = _makeRandom(scripted([0.1, 0.2, 0.3, 0.4]).f)
         assert.throws(() => R.randIntsNdp(5, 1, 2), (err) => err instanceof Error && err.message === 'invalid vstart: must be <= vend')

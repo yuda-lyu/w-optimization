@@ -7,8 +7,9 @@
 ## 共用檢測實作
 
 - **檔案**:`src/_checkParam.mjs`(種類判定、轉換、opt 解析、訊息)、`src/_optDecl.mjs`(多入口共用之 opt 宣告與列舉)、`src/_validateDps.mjs`(dps、initSolution、schema 之結構檢測).
-- **判定經 wsemi**(2026-12-06 排程第 951 項④,wsemi 1.9.104):`toNum` 為 wsemi `isenum` 判定後取 `Number(v)`(下溢字串如 `'1e-400'` 無效,格式比對為線性時間,不再用自寫正規式);`kPint` 與 `dps[i].n` 為 wsemi `iseint`(字串轉換後遺失精度者無效);函數為 `isfun`、非空字串為 `isestr`、一般物件為 `isPlainObj`、opt 讀鍵為 `getOptReader`(只讀自有屬性、每鍵一次).`_checkParam.mjs` 仍保留種類宣告、轉換與訊息(宣告表).wsemi 之資料陣列與單值檢測轉換函數(dspec §7 C-2,待第 920 項)發布後,`chkValue` 之 `arr` 與 `parseOpt` 之餘部再改用之;`kFit` 之 ±Infinity、N1 之標記字串屬本套件特例,保留.
-- **O1 一般物件之判定一律為 wsemi `isPlainObj`**(wsemi 1.9.91 起對外;2026-12-01 第 789 項改用,自寫版刪除,不留相容):站點 4 處——`_checkParam.mjs` 之 `chkValue`(`kObj`),`_validateDps.mjs` 之 `dps[i]`、`opt.initSolution`、`schema[i]`(opt 本身原為第 5 處,2026-12-06 起改經 `getOptReader` 判定,其內部判定同 `isPlainObj`).判定只看原型(`Object.prototype`、`null`,含他 realm 之原生 Object 原型),不讀 `Symbol.toStringTag`;判型即拋錯之值(已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯)為非一般物件,經各站點之一般失敗通道回報(原自寫版於此拋 `TypeError`).
+- **判定經 wsemi**:單一值之種類(`kNum`、`kPnum`、`kPint`、`kBol`、`kFun`、`kObj`、`kStr`、`kEnum`)經 wsemi `chkValue`(種類代碼 N2、B1、F1、O1、S1、S3),資料陣列(`kNumArr`、`kNumArrN1`)經 wsemi `chkValues`(2026-12-19,排程第 1368 項,wsemi 1.9.117);opt 讀鍵為 `getOptReader`(只讀自有屬性、每鍵一次).`_checkParam.mjs` 只留種類宣告、單值訊息(陣列訊息由 `chkValues` 產生,字樣相同)與本套件特例(`kNumOr`、`kFit`、`kCustom`;`kFit` 之 ±Infinity、`kNumOr` 之列舉字串);此二者之數字判定為 `toNum`(wsemi `isenum` 後取 `Number(v)`:下溢字串如 `'1e-400'` 無效,格式比對為線性時間).`dps[i].n` 為 wsemi `iseint`.
+- **陣列元素之讀取**(`chkValues` 之既定行為):元素以自有屬性描述讀取,存取器元素為 `must be a readable value`(不呼叫存取器),空洞視為 `undefined`(不讀原型鏈);長度與自有索引鍵不符之 Proxy、已撤銷之 Proxy 為 `must be a readable array`;Proxy 之 `get` 陷阱不被諮詢.自寫版原以 `v[i]` 讀取,此四類輸入之收拒與自寫版不同(2026-12-19 裁定接受 wsemi 之行為:跨套件規格 §7 之共用檢測函數不呼叫存取器,一般資料陣列不受影響).`chkValues` 對大型陣列較自寫迴圈慢(元素數 10 萬時約 1.2 ms → 約 14 ms,每次呼叫一次).
+- **O1 一般物件之判定**:`kObj`(經 `chkValue`)為原型 `Object.prototype` 或 `null` 且非陣列、非包裝物件;`_validateDps.mjs` 之 `dps[i]`、`opt.initSolution`、`schema[i]` 3 處為 wsemi `isPlainObj`(只看原型;`opt` 本身經 `getOptReader`,內部判定同 `isPlainObj`).二者之差只在原型被改為 `Object.prototype`/`null` 之陣列與包裝物件(`kObj` 拒收,3 處照 `isPlainObj`);此類值於 3 處之後續必填欄位檢查仍會被擋或照常讀取,非本節要求之改動.兩者皆不讀 `Symbol.toStringTag`;判型即拋錯之值(已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯)為非一般物件,經各站點之一般失敗通道回報.
 - **opt 本身非一般物件**(規格 V4 丙,2026-12-06 落實):宣告了嚴格鍵之函數(7 個 oml 與 `sdm`,嚴格鍵為 `opt.random`,dspec §11〈決定可重現性之 opt〉)整份拒收 `invalid opt: must be a readable object`(先於任何適應函數呼叫);其餘函數(`binarySearch`、`arrBinarySearch`、`arrBinarySearchClosest`、`goldenSection`、`goldenSectionLiberate`、`setpBracket`、`nelderMead`、`cobyla`、`limitBFGS`、4 個 adapter)視為未給,各鍵取預設,不報錯.嚴格鍵由 `src/_checkParam.mjs` 之 `strictKeys` 宣告(目前只有 `random`),經 `rd.strict` 讀取(給了而非函數即 `invalid opt.random: must be a function`,讀取拋錯亦同).
 - **各鍵「給了而無效」仍報錯**(R-PARAM-03):與 dspec K3(2026-10-31 改為「非預期之輸入視為未給、改用預設」)不同,為本套件於 K3 改版前之既定契約;是否改為改用預設為收嚴/放寬之破壞性變更,另案裁示(見 `sgud/state/state.md` 待辦).
 - **不用** wsemi `cdbl`/`cint` 作判定或轉換(非數字回 0),**不用** `isnum`(收 `'0x10'`、`'Infinity'`)、`isbol`(無效即靜默改預設)、`ispint` 作入口判定.
@@ -24,17 +25,17 @@ xL = c.vs[1]   //檢測之值即使用之值
 
 | 本套件之種類 | 規格 | 有效輸入 | 轉換 | 用於 |
 |---|---|---|---|---|
-| `kNum` | N2 | wsemi `isenum`:有限 number;§3.1 數字字串(頭尾空白、正負號、小數點、科學記號,轉換後有限且未下溢) | 轉為 number,其後只用轉換值 | 端點、初始值、目標值、係數 |
-| `kPnum` | N2 正數 | 同 N2 且 > 0 | 同上 | 容差、步長、半徑 |
-| `kPint` | N2 正整數 | wsemi `iseint`(安全整數,字串轉換後無精度遺失,K6)且 > 0 | 同上 | 次數、個體數、世代數 |
+| `kNum` | N2 | wsemi `chkValue` N2:有限 number;§3.1 數字字串(頭尾空白、正負號、小數點、科學記號,轉換後有限且未下溢) | 轉為 number,其後只用轉換值 | 端點、初始值、目標值、係數 |
+| `kPnum` | N2 正數 | 同 N2 且 > 0(`chkValue` 之 `gt: 0`) | 同上 | 容差、步長、半徑 |
+| `kPint` | N2 正整數 | `chkValue` N2 之 `int`、`min: 1`(安全整數,字串轉換後無精度遺失,K6) | 同上 | 次數、個體數、世代數 |
 | `kNumOr(['speed'])` | N2 正數或列舉 | 正數(含數字字串)或列舉字串 | 數字轉換,列舉原樣 | setpBracket 之 `dxR` |
 | `kNumArr` | A1,元素 N2 | 非空陣列,每個元素為 N2 | 逐一轉換,回傳新陣列(不改寫輸入) | `params`(初始變數組) |
 | `kNumArrN1` | A1,元素 N1 | 陣列(可空),元素為 N2 或標記字串 | 數字轉換,標記字串(任何非數字字串,含 `''`)原樣保留於原位置 | arrBinarySearch(Closest) 之 `arr` |
 | `kBol` | B1 | 只收 `true`、`false` | 無 | 開關選項(`'n'`、`'false'`、`1`、`0` 皆無效) |
 | `kEnum(list)` | S3 | 宣告之字串之一(分大小寫,不去空白,不收陣列包裝) | 無 | 運算子、模式 |
-| `kFun` | F1 | wsemi `isfun`(`typeof v === 'function'`) | 無 | `fun`、`funFit`、回呼;`opt.random` 為嚴格鍵(R-PARAM-11) |
-| `kObj` | O1 | wsemi `isPlainObj`:原型為 `Object.prototype` 或 `null`(含他 realm 之原生 Object 原型);判型即拋錯者無效 | 無 | `opt`、`params`(adapter feedback) |
-| `kStr` | S1 | wsemi `isestr`:非空原始字串 | 無 | schema 之 `name` |
+| `kFun` | F1 | `chkValue` F1(`typeof v === 'function'`) | 無 | `fun`、`funFit`、回呼;`opt.random` 為嚴格鍵,經 `rd.strict` 以 `isfun` 判定(R-PARAM-11) |
+| `kObj` | O1 | `chkValue` O1:原型為 `Object.prototype` 或 `null`(含他 realm 之原生 Object 原型)且非陣列、非包裝物件;判型即拋錯者無效 | 無 | `params`(adapter feedback) |
+| `kStr` | S1 | `chkValue` S1:非空原始字串 | 無 | schema 之 `name` |
 | `kFit` | (本套件特例) | 同 N2,另收 `+Infinity`、`-Infinity` | 同 N2 | 適應函數值:`initSolution.fitness`、adapter `feedback` 之 `fitness` |
 | `kDps` | A2 | 非空陣列,元素為一般物件 `{ values: 非空陣列, n: N2 正整數且等於 values.length }` | 回傳新陣列,`n` 已為數值,不改寫呼叫端之 dps | `dps` |
 | `kInitSolution` | O1 | `{ ps: 非空陣列, fitness: kFit }` | `fitness` 轉換 | `opt.initSolution` |
@@ -57,7 +58,7 @@ xL = c.vs[1]   //檢測之值即使用之值
 | R-PARAM-09 | 標記字串(N1)原樣保留於原位置、不參與運算、不算錯:僅 `arrBinarySearch(Closest)` 之 `arr` 為 N1,`ind` 為原陣列索引 | K8 |
 | R-PARAM-10 | 跨鍵依賴不成立而給了即無效:`omlDE` 之 `Np` ≥ `deMutation` 所需,`omlRGA` 之 `Np` ≥ `rgaCrossover` 所需,`omlHS` 與 `_adapterHS` 之 `Ns` ≥ `hsHMC` 所需 | V10 |
 | R-PARAM-11 | opt 本身非一般物件:宣告嚴格鍵(`random`)之函數拒收 `invalid opt: must be a readable object`,其餘函數視為未給取預設;嚴格鍵給了而非函數即拒收,不改用預設 | V4、§11 |
-| R-PARAM-12 | 判定經 wsemi,不另寫等價實作:數字 `isenum`(取值 `Number(v)`)、整數 `iseint`、函數 `isfun`、非空字串 `isestr`、一般物件 `isPlainObj`、opt 讀鍵 `getOptReader`;梯度範數(`limitBFGS`)為 `isenum`,NaN、Infinity 視為未收斂;入口判定不得再出現自寫數字正規式、`Number.isSafeInteger`、`typeof … 'function'`、`opt[key]` 直接讀取(靜態守門 `test/unit-param-wsemi.test.mjs`) | K4、K6、V4、V11 |
+| R-PARAM-12 | 判定經 wsemi,不另寫等價實作:`_checkParam.mjs` 之單一值經 `chkValue`、資料陣列經 `chkValues`、opt 讀鍵經 `getOptReader`;`toNum`(`kNumOr`、`kFit`)為 `isenum` 後取 `Number(v)`;`_validateDps.mjs` 之 `dps[i].n` 為 `iseint`、一般物件為 `isPlainObj`;梯度範數(`limitBFGS`)為 `isenum`,NaN、Infinity 視為未收斂;`_checkParam.mjs` 不得再出現自寫種類判定(數字正規式、`Number.isSafeInteger`、`typeof … 'function'`/`'boolean'`/`'string'`、`Array.isArray`、`isPlainObj`/`iseint`/`isestr`)與 `opt[key]` 直接讀取(靜態守門 `test/unit-param-wsemi.test.mjs`) | K4、K6、V4、V11、§7 |
 | R-PARAM-13 | 由適應函數輸出(現解之 fitness)推得之下層選項(局部搜尋 `SA` 之 `saInitialTemperature`、`TA` 之 `taThresholdInitial`)須先判定有效:fitness 為有效數字(`isenum`)取 `max(fitness × 0.05, 1)`,為 ±Infinity(不可行點之懲罰值,`kFit` 允許)、NaN 或非數字取中性預設 1,不得把 Infinity 交給下層(否則整次最佳化 reject);站點 2 處,皆經 `src/_localSearch.mjs` 之 `_fitnessScale` | dspec §3.2〈領域特例由套件宣告〉 |
 
 ## 盤點指令(可重跑)
@@ -67,13 +68,13 @@ xL = c.vs[1]   //檢測之值即使用之值
 git grep -c "chkParams(" -- src
 # 舊式判定殘留(預期: 僅 _modifyParameter.mjs 之 cint(內部, 已檢測值)與 nelderMead.mjs JSDoc 範例內之 w.isnum/w.cdbl; 入口檢測不得再出現 isnum/ispint/isbol/arrHas/cdbl/cint/isearr)
 git grep -n -E "isnum\(|ispint\(|isbol\(|arrHas\(|cdbl\(|cint\(|isearr\(" -- src
-# O1 一般物件之判定只經 wsemi isPlainObj(預期: 自寫定義 0 處; 匯入 2 檔 _checkParam.mjs、_validateDps.mjs; 呼叫 4 處: kObj、dps[i]、opt.initSolution、schema[i]; opt 本身改經 getOptReader)
+# O1 一般物件之判定(預期: 自寫定義 0 處; isPlainObj 匯入 1 檔 _validateDps.mjs、呼叫 3 處: dps[i]、opt.initSolution、schema[i]; kObj 經 chkValue O1; opt 本身經 getOptReader)
 git grep -n -E "function isPlainObj|getPrototypeOf" -- src
 git grep -n "wsemi/src/isPlainObj.mjs" -- src
 git grep -n "isPlainObj(" -- src
-# R-PARAM-12 判定經 wsemi(預期: 自寫數字正規式 reNumStr 0 處、Number.isSafeInteger 0 處、typeof … 'function' 於 _checkParam 0 處、opt[key] 直接讀取 0 處; 匯入 isenum、iseint、isfun、isestr、getOptReader 各 1 次於 _checkParam.mjs, iseint 1 次於 _validateDps.mjs, isenum 於 _localSearch.mjs 與 limitBFGS.mjs 各 1 次)
+# R-PARAM-12 判定經 wsemi(預期: 自寫數字正規式 reNumStr 0 處、Number.isSafeInteger 0 處、opt[key] 直接讀取 0 處; _checkParam.mjs 匯入 isenum、isfun、getOptReader、chkValue、chkValues 各 1 次; _validateDps.mjs 匯入 isPlainObj、iseint 各 1 次; isenum 於 _localSearch.mjs 與 limitBFGS.mjs 各 1 次; oml* 與 sdm 另有 isfun、isestr 之匯入, 屬回呼判定, 非本節)
 git grep -n -E "reNumStr|Number\.isSafeInteger|opt\[key\]" -- src/_checkParam.mjs src/_validateDps.mjs
-git grep -n -E "wsemi/src/(isenum|iseint|isfun|isestr|getOptReader)\.mjs" -- src
+git grep -n -E "wsemi/src/(chkValue|chkValues|isenum|iseint|isPlainObj|getOptReader)\.mjs" -- src
 # R-PARAM-13 局部搜尋之下層選項經 _fitnessScale(預期: 呼叫 2 處, 裸 Math.max(currentBest.fitness 0 處)
 git grep -n -E "_fitnessScale\(|Math\.max\(currentBest\.fitness" -- src/_localSearch.mjs
 # 測試(全套, 鎖由 quiet-run 取得)
@@ -108,7 +109,8 @@ node node_modules/mocha/bin/mocha.js --no-parallel test/unit-param-*.test.mjs --
 | opt | 非一般物件(字串、數字、`true`、陣列、Map、函數、類別實例、已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯之 Proxy、他 realm 之陣列):宣告 `random` 者(oml、sdm,規格欄 `strictOpt`)拒收 `invalid opt: must be a readable object`,其餘視為未給取預設(R-PARAM-11);`null`、`{}`、未宣告之鍵、無原型物件、他 realm 之一般物件取預設;每鍵錯種類、`null`/`undefined` 取預設;讀取拋錯 | 同上、`test/unit-param-checkParam.test.mjs` |
 | 下溢與精度 | 數字:`'1e-400'`、`'-4.9e-325'` 無效(`'0e-400'` 為 0、`'5e-324'` 有效);整數:`'1.0000000000000001'`、`'4503599627370496.5'` 無效(R-PARAM-12);50000 位數字串後接非法字元於 1 秒內判定(線性) | `test/tools/paramMatrix.mjs` 之 `invalidNums`、pint 無效值;`test/unit-param-checkParam.test.mjs`、`unit-param-wsemi` |
 | 局部搜尋之 Infinity | 現解 fitness 為 ±Infinity、有限、數字字串:SA/TA 之尺度同指定值之直接呼叫(R-PARAM-13);5 個演算法 × SA/TA 於前 M 次評估皆為 Infinity 時完成且最佳解為全部評估之最小值;全部為 Infinity 時完成、最佳解 fitness 為 Infinity | `test/unit-localsearch-penalty.test.mjs` |
-| 一般物件之其餘站點 | `kObj`(adapter feedback 之 `params`)、`dps[i]`、`opt.initSolution`、`schema[i]` 各以已撤銷之 Proxy、陷阱拋錯之 Proxy 為無效(訊息經失敗通道、不拋 `TypeError`),他 realm 之一般物件為有效;`kObj` 另含偽 `Symbol.toStringTag`、包一般物件之 Proxy(有效)與原型為類別實例者(無效) | `test/unit-param-checkParam.test.mjs`、`unit-param-oml`、`unit-param-adapters`(輔助 `test/tools/paramMatrix.mjs` 之 `revokedProxy`、`protoThrowProxy`、`otherRealm`) |
+| 一般物件之其餘站點 | `kObj`(adapter feedback 之 `params`)、`dps[i]`、`opt.initSolution`、`schema[i]` 各以已撤銷之 Proxy、陷阱拋錯之 Proxy 為無效(訊息經失敗通道、不拋 `TypeError`),他 realm 之一般物件為有效;`kObj` 另含偽 `Symbol.toStringTag`、包一般物件之 Proxy(有效)與原型為類別實例者、原型改為 `Object.prototype`/`null` 之陣列與包裝物件(無效) | `test/unit-param-checkParam.test.mjs`、`unit-param-oml`、`unit-param-adapters`(輔助 `test/tools/paramMatrix.mjs` 之 `revokedProxy`、`protoThrowProxy`、`otherRealm`) |
+| 資料陣列之邊界(`chkValues`) | 存取器元素(不呼叫存取器)、原型鏈繼承之空洞、已撤銷之 Proxy、回報長度不實之 Proxy、有 `get` 陷阱之 Proxy(取自有值) | `test/unit-param-checkParam.test.mjs` |
 | K4 | 數字字串輸入之結果與數值輸入相同(一般參數、陣列元素、opt 鍵) | `test/unit-param-*.test.mjs` |
 | 訊息與通道 | 全文相同、不含輸入值(以 `ZZ-secret-9317` 探測)、Promise 者 reject 字串且不同步 throw、同步者 throw Error、無效時不呼叫適應函數 | `test/tools/paramMatrix.mjs` 之 `assertFail` |
 

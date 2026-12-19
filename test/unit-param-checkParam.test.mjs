@@ -6,7 +6,7 @@ import { kDps, kInitSolution, kSchema } from '../src/_validateDps.mjs'
 import { invalidNums, revokedProxy, protoThrowProxy, otherRealm, SECRET } from './tools/paramMatrix.mjs'
 
 
-//共用檢測輔助(src/_checkParam.mjs)之種類判定與轉換; wsemi 共用檢測函數發布後改用之
+//共用檢測輔助(src/_checkParam.mjs)之種類判定與轉換; 單值與資料陣列之判定經 wsemi chkValue、chkValues
 //規格: 跨套件規格〈輸入參數之檢測機制〉 §3.1(數字字串格式)、§3.2(N1/N2/範圍子型)、§3.3(B1)、§3.4(S1/S3)、§4(opt)、§6(訊息)
 
 
@@ -170,7 +170,7 @@ describe('_checkParam chkValue', function() {
         for (let v of [null, undefined, 5, 'abc', {}, [], new Boolean(true)]) {
             assert.strictEqual(chkValue(v, 'f', kFun).msg, 'invalid f: must be a function')
         }
-        //O1 一般物件(判定為 wsemi isPlainObj): 原型為 Object.prototype 或 null, 含他 realm 之原生 Object 原型; 不讀 Symbol.toStringTag
+        //O1 一般物件(判定為 wsemi chkValue 之 O1): 原型為 Object.prototype 或 null, 含他 realm 之原生 Object 原型; 不讀 Symbol.toStringTag
         for (let [label, v] of [['{}', {}], ['null-prototype object', Object.create(null)], ['plain object of another realm', otherRealm('{ a: 1 }')], ['fake Symbol.toStringTag', { [Symbol.toStringTag]: 'Array' }], ['Proxy of a plain object', new Proxy({}, {})]]) {
             let r = chkValue(v, 'o', kObj)
             assert.ok(r.ok === true && r.v === v, `kObj ${label}: should be a plain object and kept as is`)
@@ -451,7 +451,81 @@ describe('_checkParam chkParams', function() {
 })
 
 
-describe('plain object judgment (dspec O1) is wsemi isPlainObj at every site', function() {
+//改用 wsemi chkValue(O1)、chkValues 後之邊界輸入: 與自寫版收拒不同者於此釘住
+describe('_checkParam edges of wsemi chkValue (O1) and chkValues', function() {
+
+    //spec(跨套件規格〈輸入參數之檢測機制〉 O1): 陣列與包裝物件不是一般物件, 改過原型者亦同
+    it('kObj: an array or a boxed value whose prototype was changed to Object.prototype or null is not a plain object', function() {
+        let cases = [
+            ['array with Object.prototype', Object.setPrototypeOf([1, 2], Object.prototype)],
+            ['array with null prototype', Object.setPrototypeOf([1, 2], null)],
+            ['Number object with Object.prototype', Object.setPrototypeOf(new Number(1), Object.prototype)],
+            ['String object with null prototype', Object.setPrototypeOf(new String('a'), null)],
+        ]
+        for (let [label, v] of cases) {
+            let r = chkValue(v, 'o', kObj)
+            assert.ok(r.ok === false && r.v === undefined && r.msg === 'invalid o: must be a plain object', label)
+            assert.strictEqual(parseOpt({ o: v }, { o: [kObj, undefined] }).err, 'invalid opt.o: must be a plain object', label)
+        }
+    })
+
+    //spec(同規格 §7 共用檢測函數): 資料陣列之元素以自有屬性描述讀取, 不呼叫存取器、不讀原型鏈上之值
+    it('arrays: an accessor element is invalid and its getter is not called; a hole does not read an inherited value', function() {
+        let calls = 0
+        let a = [1, 2, 3]
+        Object.defineProperty(a, 1, {
+            enumerable: true,
+            get() {
+                calls++
+                throw new Error(SECRET)
+            },
+        })
+        for (let k of [kNumArr, kNumArrN1]) {
+            assert.deepStrictEqual(chkValue(a, 'x', k), { ok: false, v: undefined, msg: 'invalid x[1]: must be a readable value' })
+        }
+        assert.strictEqual(calls, 0, 'the getter is not called')
+
+        let h = [1, , 3] // eslint-disable-line no-sparse-arrays
+        let proto = Object.create(Array.prototype)
+        proto[1] = 7
+        Object.setPrototypeOf(h, proto)
+        assert.strictEqual(chkValue(h, 'x', kNumArr).msg, 'invalid x[1]: must be a valid number')
+        assert.strictEqual(chkValue(h, 'x', kNumArrN1).msg, 'invalid x[1]: must be a number, numeric string or marker string')
+    })
+
+    //spec(同規格 §7): 判型或讀長度不可信之陣列回訊息, 不拋原生錯誤; 取用之值即各元素之自有值
+    it('arrays: a revoked Proxy or a Proxy that reports a false length is rejected with a message; element values are the own values, not those of a get trap', function() {
+        let p = Proxy.revocable([], {})
+        p.revoke()
+        let lie = (n) => new Proxy([1, 2, 3], {
+            get(t, key) {
+                return key === 'length' ? n : Reflect.get(t, key)
+            },
+        })
+        for (let [label, v] of [['revoked Proxy', p.proxy], ['shorter length', lie(1)], ['NaN length', lie(NaN)]]) {
+            for (let k of [kNumArr, kNumArrN1]) {
+                let r
+                try {
+                    r = chkValue(v, 'x', k)
+                }
+                catch (err) {
+                    assert.fail(`${label}: must not throw`)
+                }
+                assert.ok(r.ok === false && r.v === undefined && r.msg === 'invalid x: must be a readable array', label)
+            }
+        }
+        let g = new Proxy([1, 2], {
+            get(t, key) {
+                return key === '0' ? 9 : Reflect.get(t, key)
+            },
+        })
+        assert.deepStrictEqual(chkValue(g, 'x', kNumArr), { ok: true, v: [1, 2], msg: '' })
+    })
+
+})
+
+
+describe('plain object judgment (dspec O1) at the sites outside chkValue kObj', function() {
 
     //自寫版已刪除(原則14, 不留相容): _checkParam 不再匯出 isPlainObj
     it('_checkParam no longer exports its own isPlainObj', function() {

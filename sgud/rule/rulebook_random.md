@@ -24,7 +24,7 @@ let s = await _localSearch(method, best, dps, funFit, calcFitness, ModeOutLimit,
 | R-RANDOM-01 | 8 個入口(7 個 oml 與 `sdm`)皆以 `chkParams` 宣告選配之 `opt.random`(F1 函數);未給(`undefined`/`null`)用預設 |
 | R-RANDOM-02 | 給了:該次呼叫內**一切**隨機取值(初始解與初始族群、速度與慣性、親代選擇、交配、突變、和聲即興與音高調整、鄰近解、接受判定、依權重挑選、移民、再搜尋、局部搜尋含巢狀之 `sdm`/`omlSA`/`omlTA`、`ModeOutLimit` 為 `'Random'` 時之指標重產)只經 `_random.mjs` 之 `R`;oml 系列、`sdm` 與其下游輔助之程式碼不得直接出現 `Math.random`、wsemi 之 `randomIntRange`、`randomIntsNdpRange`(靜態守門:`test/unit-random-coverage.test.mjs`) |
 | R-RANDOM-03 | 未給:`rand` 於每次呼叫時取 `Math.random`(故呼叫端暫代 `Math.random` 亦生效),`randInt` 為 wsemi 之 `randomIntRange`,`randIntsNdp` 為 wsemi 之 `randomIntsNdpRange`;各處取值之分佈與範圍(含端點是否可取)與未有本規則前相同 |
-| R-RANDOM-04 | 給了:`R.randInt(lo, hi)` 之公式同 wsemi `randomIntRange`:`floor(r * (hi - lo + 1) + lo)`,結果大於 `hi` 時鉗制至 `hi`,`lo > hi` 拋同訊息之 Error;`R.randIntsNdp(lo, hi, n)` 為部分 Fisher–Yates(`n` 大於範圍個數時回傳全部) |
+| R-RANDOM-04 | 給了:`R.randInt(lo, hi)` 與 `R.randIntsNdp(lo, hi, n)` 即 wsemi `randomIntRange(lo, hi, { random })`、`randomIntsNdpRange(lo, hi, n, { random })`,不另寫公式或洗牌(2026-12-19,排程第 1368 項;靜態守門 `test/unit-param-wsemi.test.mjs`).其行為:`floor(r * (hi - lo + 1) + lo)`,結果大於 `hi` 時鉗制至 `hi`,`lo > hi` 拋 Error;不重複者為部分 Fisher–Yates(`n` 大於範圍個數時回傳全部,每個回傳元素取一次亂數).wsemi 另要求端點為整數、`hi - lo + 1` 為安全整數(否則拋錯且不取亂數),`n` 非正整數時用 1——本套件之呼叫端皆傳整數,`randIntsNdp` 之唯一呼叫(`omlDE`)`n` 為 `opt.Np`(正整數,`kPint`),故 `n` 為 0 走不到.與自寫版之耗時:`randInt` 每次約 0.01 → 0.3 µs、`randIntsNdp`(n=30)約 0.28 → 0.72 µs,與未給 `opt.random` 時之預設路徑同級,相對每次適應函數評估可忽略,不保留自寫 |
 | R-RANDOM-05 | 轉傳:`R` 以最後一個引數轉給 `_genSolution`、`_randPickNeighbor`、`_modifyParameter`(省略時用預設,故 adapter 不受影響);`opt.random` 經 `_localSearch` 之 `opt.random` 轉給 `sdm`、`omlSA`、`omlTA`;`_pickByWeights(weights, rnd)` 不取 `R`:`rnd` 由呼叫端經 `R.rand()` 取得,全無正權重時之均勻後備由 `rnd` 換算(`floor(rnd * 個數)`,上端鉗制),不另取亂數 |
 | R-RANDOM-06 | 同題、同選項、同一個固定種子之產生器 ⇒ 回傳(`bestSolution`、`hists`、停止原因與代數、`stopExecutions`)與適應函數被呼叫之序列(各次之設計變數取值)逐次相同;不同種子 ⇒ 路徑不同 |
 
@@ -64,6 +64,8 @@ git grep --untracked -n -E "Math\.random|randomIntRange\(|randomIntsNdpRange\(" 
 
 ## 逐點變異與前後對拍之作法與結果(2026-11-24;腳本不納入套件)
 
+以下為當時碼之紀錄:K11 所述之 `_random.mjs` 內部公式與 Fisher–Yates 已於 2026-12-19 改由 wsemi 提供(R-RANDOM-04),現行 `_random.mjs` 無該等變異點.
+
 **逐點變異**:於副本(`src` 與新測試三檔)逐一套用單點變異,每個變異體只跑 `unit-random-helper` 與 `unit-random-oml`(動態);存活者再補跑 `unit-random-coverage`(靜態守門).`spawnSync` 加逾時與 `SIGKILL`(逾時視為殺死);mocha 無摘要行(通過數加失敗數為 0)判為未定,不判殺死或存活;錨點不存在或不唯一即失敗;每輪結束核對副本已還原.變異點由腳本依規則掃描 `src` 枚舉,另以獨立之 `Grep` 計數核對(取值點 41/35/1、轉傳點 29/5/3,見上〈盤點指令〉).變異類:
 
 | 類 | 變異 | 數 |
@@ -86,7 +88,7 @@ git grep --untracked -n -E "Math\.random|randomIntRange\(|randomIntsNdpRange\(" 
 
 ## 已知限制與不修(有理由)
 
-1. **產生器之回傳值不檢測**(主控裁定;`NaN`、負數、`>= 1` 皆不攔):同 `funFit`、`funGenerationBefore` 回傳值不檢之原則(`rulebook_param.md` 已知不修之 1);`R.randInt` 僅鉗制上端至 `hi`(同 wsemi).
+1. **產生器之回傳值不檢測**(主控裁定;`NaN`、負數、`>= 1` 皆不攔):同 `funFit`、`funGenerationBefore` 回傳值不檢之原則(`rulebook_param.md` 已知不修之 1);`R.randInt` 僅鉗制上端至 `hi`(同 wsemi);回傳值超出 `[0,1)` 時 `randIntsNdp` 之結果屬違約行為,不保證與自寫版相同.
 2. **同一個產生器勿同時交給多個進行中之呼叫**(呼叫間之取值次序將不確定);適應函數本身須確定性,否則結果仍不可重現.
 3. **adapter 工廠**(`_adapterACO`、`_adapterHS`、`_adapterSA`、`_adapterTA`)不納入本規則(主控裁定),仍用 `Math.random` 與 wsemi 之 `randomIntRange`;其共用之 `_modifyParameter`、`_pickByWeights` 以預設運作(行為不變;`_adapterACO` 經 `_pickByWeights` 之全無正權重後備,分佈同).**非死碼、非未完成之預期功能**:它們是 `rulebook_param.md` 之 R-PARAM 站點(21 個入口檔之 4 個,含其 `feedback`),使用方為 25 個套件根範例腳本(`g4.oml*.adapter*.mjs`、`g4.oml*.benchmarkAdapter.mjs`)、20 個 `test/p4.oml*.adapter*.test.mjs`、`test/unit-param-adapters.test.mjs`、README〈Breaking changes〉;`src` 內無其他模組匯入它們,亦不在 `src/WOptimization.mjs` 之匯出內(使用端以 `w-optimization/src/_adapterXXX.mjs` 引入).日後若要讓 adapter 收 `opt.random`:其為同步工廠,取值點約 40 處(含 `Math.random`/`randomIntRange(` 之列:`_adapterACO` 5、`_adapterHS` 31、`_adapterSA` 4、`_adapterTA` 3),可沿用 `_random.mjs`,須另案裁定.
 4. **不另收 `opt.seed`**(數字種子加內建產生器;主控裁定):使用端自備產生器(README 有 mulberry32 範例);同種子跨版本是否須同結果之問題因此不存在.

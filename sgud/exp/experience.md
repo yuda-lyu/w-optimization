@@ -73,3 +73,9 @@
 - **新舊判定只在兩類輸入不同**:①判型即拋錯之值(已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯之 Proxy)——自寫版之 `Object.getPrototypeOf` 拋 `TypeError` 穿出 `chkParams`(回傳 Promise 之入口以 `TypeError` reject、同步入口 throw `TypeError`),wsemi 版判為非一般物件而經一般失敗通道;②他 realm(`vm` 新 context)之一般物件——自寫版拒、wsemi 版收.測試以這兩類輸入即可分辨各站點是否已改用 wsemi(5 站點逐一改回自寫判定之變異皆被殺);一般輸入(`{}`、陣列、類別實例等)兩版相同,只用一般輸入之測試分辨不出.
 - **已撤銷之 Proxy 為測試輸入時**:斷言以 `assert.ok(<條件>, <固定訊息>)`,不 inspect 該值;產生器集中於 `test/tools/paramMatrix.mjs`(`revokedProxy`、`protoThrowProxy`、`otherRealm`),表驅動之「opt 本身」案一次涵蓋 21 個入口.
 - **wsemi 升版影響之核對分兩種進入點**:本套件 src 以深層匯入(`wsemi/src/*.mjs`)取用 wsemi,範例與測試以套件名(`dist/wsemi.umd.js`)取用;前者以遞移 import 之封閉集比對新舊 src,後者以新舊 dist 對同一組輸入實算比對.w-package-tools 內嵌 wsemi(`wsemip.umd.js`),頂層 wsemi 之升版不及於 `toolg/`.
+
+## 單值與陣列檢測改用 wsemi `chkValue`/`chkValues`、取整數改用 `opt.random`(2026-12-19,第 1368 項)
+
+- **對照表要含「讀取方式」不同之輸入**:只用一般值時改前改後全同;改用 `chkValues` 之差異只在存取器元素、由原型鏈補上之空洞、撤銷或回報不實長度之 Proxy、有 `get` 陷阱之 Proxy;`chkValue` O1 之差異只在原型被改掉之陣列與包裝物件.這些類別須明列於語料,否則「全同」不代表無差.
+- **固定種子之最佳化全流程對拍**須同時記適應函數呼叫序列與亂數抽取次數:只比最佳解會漏掉多取或少取亂數.
+- **用 wsemi 之共用函數會以效能換取對怪異輸入之一致處置**:單值約慢 0.3 µs(每次宣告解析),10 萬元素陣列約慢 12 倍(14 ms);本套件之檢測每次呼叫只做一次,接受之.

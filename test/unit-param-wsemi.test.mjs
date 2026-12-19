@@ -7,8 +7,8 @@ import { kNum, kPint, kFun, parseOpt, chkValue } from '../src/_checkParam.mjs'
 import { kDps } from '../src/_validateDps.mjs'
 
 
-//判定與 opt 讀取改用 wsemi(isenum、iseint、isfun、isestr、getOptReader)之行為案與靜態守門(規則帳本 R-PARAM 共用檢測實作)
-//  O1 isenum(下溢字串、線性時間)見 unit-param-checkParam; O2 iseint 見 unit-param-checkParam 與 dps[i].n; O3 isfun、isestr 見 unit-param-checkParam
+//判定、opt 讀取與取亂數改用 wsemi(chkValue、chkValues、iseint、getOptReader、randomIntRange、randomIntsNdpRange)之行為案與靜態守門(規則帳本 R-PARAM 共用檢測實作、R-RANDOM-04)
+//  數字(下溢字串、線性時間)、整數、函數與字串之行為見 unit-param-checkParam; 改用 chkValue / chkValues 後之邊界行為亦見該檔
 //  本檔: dps[i].n 之判定與只讀一次、parseOpt 不另出警告、limitBFGS 梯度範數(O9)、原始碼靜態守門
 
 
@@ -156,23 +156,32 @@ describe('source guard: judgement through wsemi (rulebook R-PARAM 共用檢測�
         assert.strictEqual(count(fx, /\breNumStr\b/g), 1)
     })
 
-    it('_checkParam.mjs: imports isenum, iseint, isfun, isestr and getOptReader from wsemi; no hand-written number regex, isSafeInteger, typeof function/string judgement or direct opt[key] read', function() {
+    //spec(跨套件規格〈輸入參數之檢測機制〉§7): 單值與資料陣列之判定經 wsemi chkValue、chkValues, 本檔不另寫種類判定
+    it('_checkParam.mjs: judges single values by wsemi chkValue and arrays by wsemi chkValues; no hand-written kind judgement or direct opt[key] read', function() {
         let c = code('_checkParam.mjs')
-        for (let n of ['isenum', 'iseint', 'isfun', 'isestr', 'getOptReader']) {
-            assert.strictEqual(count(c, new RegExp(`^import ${n} from 'wsemi/src/${n}\\.mjs'$`, 'm')), 1, `import of ${n}`)
+        for (let [n, f] of [['isenum', 'isenum'], ['isfun', 'isfun'], ['getOptReader', 'getOptReader'], ['wsemiChkValue', 'chkValue'], ['wsemiChkValues', 'chkValues']]) {
+            assert.strictEqual(count(c, new RegExp(`^import ${n} from 'wsemi/src/${f}\\.mjs'$`, 'm')), 1, `import of ${f}`)
         }
         assert.strictEqual(count(c, /\breNumStr\b/g), 0, 'hand-written number regex')
         assert.strictEqual(count(c, /Number\.isSafeInteger/g), 0, 'Number.isSafeInteger')
-        assert.strictEqual(count(c, /typeof \w+ === 'function'/g), 0, 'typeof function judgement')
+        assert.strictEqual(count(c, /typeof \w+ === '(function|boolean)'/g), 0, 'typeof function/boolean judgement')
         assert.strictEqual(count(c, /typeof \w+ === 'string' && \w+\.length > 0/g), 0, 'typeof string and length judgement')
+        assert.strictEqual(count(c, /\b(isPlainObj|iseint|isestr)\b|Array\.isArray/g), 0, 'predicates that duplicate chkValue / chkValues')
         assert.strictEqual(count(c, /\bopt\[key\]/g), 0, 'direct read of opt[key]')
-        assert.strictEqual(count(c, /\bisPlainObj\(opt\)/g), 0, 'opt itself is judged by getOptReader')
         assert.strictEqual(count(c, /\bgetOptReader\(/g), 1, 'one reader per parseOpt')
-        assert.strictEqual(count(c, /\bisenum\(/g), 2, 'isenum: toNum and the num kind')
-        assert.strictEqual(count(c, /\biseint\(/g), 1, 'iseint: the int kind')
-        assert.strictEqual(count(c, /\bisfun\(/g), 1, 'isfun: the fun kind')
+        assert.strictEqual(count(c, /\bwsemiChkValue\(/g), 1, 'one call for single values')
+        assert.strictEqual(count(c, /\bwsemiChkValues\(/g), 1, 'one call for arrays')
+        assert.strictEqual(count(c, /\bisenum\(/g), 1, 'isenum: toNum only (kNumOr, kFit)')
         assert.strictEqual(count(c, /rd\.strict\(key, undefined, isfun, k\.d\)/g), 1, 'isfun: the strict key reads through rd.strict')
-        assert.strictEqual(count(c, /\bisestr\(/g), 1, 'isestr: the str kind')
+    })
+
+    //spec(跨套件規格〈輸入參數之檢測機制〉§7、〈函數歸屬與數值計算來源〉): 給 opt.random 時取整數經 wsemi, 本檔不另寫公式
+    it('_random.mjs: integer draws are wsemi randomIntRange / randomIntsNdpRange with opt.random (no own formula or shuffle)', function() {
+        let c = code('_random.mjs')
+        assert.strictEqual(count(c, /Math\.floor/g), 0, 'own scaling formula')
+        assert.strictEqual(count(c, /\bfor\s*\(/g), 0, 'own shuffle loop')
+        assert.strictEqual(count(c, /\brandomIntRange\(lo, hi, o\)/g), 1)
+        assert.strictEqual(count(c, /\brandomIntsNdpRange\(lo, hi, n, o\)/g), 1)
     })
 
     it('_validateDps.mjs: dps[i].n is judged by iseint (no toNum, no Number.isSafeInteger)', function() {

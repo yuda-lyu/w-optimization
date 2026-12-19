@@ -12,7 +12,8 @@ import randomIntsNdpRange from 'wsemi/src/randomIntsNdpRange.mjs'
 //  randIntsNdp(lo, hi, n)    回傳 [lo,hi] 內 n 個不重複整數(順序亦隨機), n 大於範圍個數時回傳全部
 //
 //random 為 undefined 或 null(未給): 回傳預設, 行為同未有本檔之前: rand 用 Math.random, randInt 用 wsemi 之 randomIntRange, randIntsNdp 用 wsemi 之 randomIntsNdpRange
-//random 為函數(已由入口以 kFun 檢測): 一切隨機取值只經它, randInt 與 randIntsNdp 皆由它導出, 公式同 wsemi 之 randomIntRange(floor(r * (hi - lo + 1) + lo), 結果大於 hi 時鉗制至 hi), 故取整數之分佈與範圍(含端點是否可取)與預設相同
+//random 為函數(已由入口以 kFun 檢測): 一切隨機取值只經它, randInt 與 randIntsNdp 為 wsemi 之 randomIntRange、randomIntsNdpRange 給 opt.random(公式 floor(r * (hi - lo + 1) + lo), 結果大於 hi 時鉗制至 hi; 不重複者為部分 Fisher-Yates), 故取整數之分佈與範圍(含端點是否可取)與預設相同
+//  lo、hi 須為有效整數, n 須為正整數(wsemi 對非正整數之 n 改用 1); 本套件之呼叫端(oml 系列、sdm)皆傳整數, randIntsNdp 之 n 為正整數之 Np
 //回傳值不檢測(同 funFit 等回呼之回傳值不檢)
 
 
@@ -33,37 +34,10 @@ function _makeRandom(random) {
 
     let rand = () => random()
 
-    //randInt, 公式同 wsemi 之 randomIntRange
-    let randInt = (lo, hi) => {
-        if (lo > hi) {
-            throw new Error('invalid vstart: must be <= vend')
-        }
-        let r = Math.floor(rand() * (hi - lo + 1) + lo)
-        if (r > hi) {
-            r = hi
-        }
-        return r
-    }
-
-    //randIntsNdp, 部分 Fisher-Yates, 取前 k 個, 各子集與各順序機率相同
-    let randIntsNdp = (lo, hi, n) => {
-        if (lo > hi) {
-            throw new Error('invalid vstart: must be <= vend')
-        }
-        let m = hi - lo + 1
-        let k = Math.min(n, m)
-        let a = new Array(m)
-        for (let i = 0; i < m; i++) {
-            a[i] = lo + i
-        }
-        for (let i = 0; i < k; i++) {
-            let j = i + randInt(0, m - 1 - i)
-            let t = a[i]
-            a[i] = a[j]
-            a[j] = t
-        }
-        return a.slice(0, k)
-    }
+    //wsemi 之隨機函數只讀 opt 之自有屬性 random; 一次呼叫共用一個 opt 物件
+    let o = { random }
+    let randInt = (lo, hi) => randomIntRange(lo, hi, o)
+    let randIntsNdp = (lo, hi, n) => randomIntsNdpRange(lo, hi, n, o)
 
     return { rand, randInt, randIntsNdp }
 }

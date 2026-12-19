@@ -1,49 +1,49 @@
-import isPlainObj from 'wsemi/src/isPlainObj.mjs'
 import isenum from 'wsemi/src/isenum.mjs'
-import iseint from 'wsemi/src/iseint.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
-import isestr from 'wsemi/src/isestr.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
+import wsemiChkValue from 'wsemi/src/chkValue.mjs'
+import wsemiChkValues from 'wsemi/src/chkValues.mjs'
 
 
 //_checkParam, 輸入參數檢測之共用輔助(依 跨套件規格〈輸入參數之檢測機制〉)
 //
-//判定一律經 wsemi 之判斷函數(isenum、iseint、isfun、isestr、isPlainObj)與 opt 讀取函數(getOptReader), 本檔只留種類宣告、轉換與訊息; 全套件之入口只經本檔判定與轉換, 不另寫等價實作
+//單一值之種類判定與轉換經 wsemi chkValue, 資料陣列經 wsemi chkValues(規格§7之共用檢測函數), opt 讀取經 getOptReader; 本檔只留種類宣告、訊息與本套件特例(kNumOr、kFit、kCustom); 全套件之入口只經本檔判定與轉換, 不另寫等價實作
 //不用 wsemi 之 isnum / cdbl / cint / isbol 作判定: isnum 收 '0x10' 與 'Infinity', cdbl / cint 對非數字回0, isbol 無效即靜默改預設
 //
-//種類(dspec §3):
-//  N2  有效數字     wsemi isenum: 有限number或數字字串(§3.1, 去頭尾空白後十進位寫法, 轉換後為有限數且未下溢), 轉換後只用轉換值(K4); '-'、'NP'、''、null、布林、NaN、Infinity、'1e-400'(下溢)、BigInt、包裝物件皆無效
-//      範圍子型     kPnum 正數, kPint 正整數(wsemi iseint: 安全整數, K6; 字串轉換後遺失精度者如 '3.0000000000000001' 無效)
+//種類(dspec §3; 代碼即 wsemi chkValue 之 kind):
+//  N2  有效數字     有限number或數字字串(§3.1, 去頭尾空白後十進位寫法, 轉換後為有限數且未下溢), 轉換後只用轉換值(K4); '-'、'NP'、''、null、布林、NaN、Infinity、'1e-400'(下溢)、BigInt、包裝物件皆無效
+//      範圍子型     kPnum 正數(gt:0), kPint 正整數(int + min:1: 安全整數, K6; 字串轉換後遺失精度者如 '3.0000000000000001' 無效)
 //  N1  廣義數字     僅用於陣列元素: 同N2, 但非數字字串(標記字串, 含'')原樣保留且不算錯
 //  B1  布林         只收true/false
-//  F1  函數         wsemi isfun(typeof為function)
-//  O1  一般物件     判定為 wsemi isPlainObj: 原型為Object.prototype或null(含他realm之原生Object原型), 不讀Symbol.toStringTag; 判型即拋錯之值(已撤銷之Proxy)為非一般物件
-//  S1  非空字串     wsemi isestr: 原始字串且長度大於0
+//  F1  函數         typeof為function
+//  O1  一般物件     原型為Object.prototype或null(含他realm之原生Object原型), 且非陣列、非包裝物件(改過原型者亦同), 不讀Symbol.toStringTag; 判型即拋錯之值(已撤銷之Proxy)為非一般物件
+//  S1  非空字串     原始字串且長度大於0
 //  S3  列舉字串     宣告之值之一
+//資料陣列(chkValues): 元素以自有屬性描述讀取, 存取器元素無效(不呼叫存取器); length不可信或讀取拋錯之陣列Proxy無效
 //
 //失敗不拋錯, 回傳 { ok:false, msg }; 訊息格式 `invalid <名稱>: must be <種類描述>`, 不回顯輸入值(dspec §6, K9)
 //失敗通道由各入口依函數型態決定(回傳Promise者reject字串, 同步者throw Error)
 
 
-//toNum, 判定N2並轉換, 有效回傳數值, 無效回傳null; 不拋錯, 不呼叫被檢測值之方法
+//toNum, 判定N2並轉換, 有效回傳數值, 無效回傳null; 不拋錯, 不呼叫被檢測值之方法(kNumOr與kFit用)
 //判定為wsemi isenum(線性時間之格式比對, 下溢字串如'1e-400'無效), 取值為Number(v)(檢測之值即使用之值)
 function toNum(v) {
     return isenum(v) ? Number(v) : null
 }
 
 
-//種類宣告
-const kNum = { t: 'num', d: 'a valid number' }
-const kPnum = { t: 'num', pos: true, d: 'a positive number' }
-const kPint = { t: 'num', int: true, pos: true, d: 'a positive integer' }
-const kBol = { t: 'bol', d: 'a boolean' }
-const kFun = { t: 'fun', d: 'a function' }
-const kObj = { t: 'obj', d: 'a plain object' }
-const kStr = { t: 'str', d: 'a non-empty string' }
+//種類宣告; t 'one' 為經 wsemi chkValue 之單一值(kind, kopt), 'arr' 為經 wsemi chkValues 之資料陣列(kind為元素種類)
+const kNum = { t: 'one', kind: 'N2', d: 'a valid number' }
+const kPnum = { t: 'one', kind: 'N2', kopt: { gt: 0 }, d: 'a positive number' }
+const kPint = { t: 'one', kind: 'N2', kopt: { int: true, min: 1 }, d: 'a positive integer' }
+const kBol = { t: 'one', kind: 'B1', d: 'a boolean' }
+const kFun = { t: 'one', kind: 'F1', d: 'a function' }
+const kObj = { t: 'one', kind: 'O1', d: 'a plain object' }
+const kStr = { t: 'one', kind: 'S1', d: 'a non-empty string' }
 
 //kEnum, S3列舉字串
 function kEnum(list) {
-    return { t: 'enum', list, d: `one of ${list.map((v) => `'${v}'`).join(', ')}` }
+    return { t: 'one', kind: 'S3', kopt: { list }, d: `one of ${list.map((v) => `'${v}'`).join(', ')}` }
 }
 
 //kNumOr, N2正數或列舉字串
@@ -52,10 +52,10 @@ function kNumOr(list) {
 }
 
 //kNumArr, 非空陣列且各元素為N2; 元素檢測之名稱帶索引
-const kNumArr = { t: 'arr', elem: 'N2', d: 'a non-empty array', de: 'a valid number' }
+const kNumArr = { t: 'arr', kind: 'N2', kopt: { nonEmpty: true } }
 
 //kNumArrN1, 陣列且各元素為N1(標記字串原樣保留於原位置), 可為空陣列
-const kNumArrN1 = { t: 'arr', elem: 'N1', empty: true, d: 'an array', de: 'a number, numeric string or marker string' }
+const kNumArrN1 = { t: 'arr', kind: 'N1' }
 
 //kFit, 適應函數值(目標函數之輸出, 非輸入參數): 同N2, 另收+-Infinity(懲罰值); NaN與其餘無效
 const kFit = { t: 'fit', d: 'a number or numeric string' }
@@ -69,17 +69,21 @@ function kCustom(fn) {
 //chkValue, 單值檢測, 回傳 { ok, v, msg }; v為轉換後之值
 function chkValue(v, name, k) {
 
+    //資料陣列, 訊息(含帶索引之元素訊息)由wsemi chkValues產生
+    if (k.t === 'arr') {
+        let r = wsemiChkValues(v, k.kind, name, k.kopt)
+        return r.ok ? { ok: true, v: r.vs, msg: '' } : { ok: false, v: undefined, msg: r.msg }
+    }
+
+    if (k.t === 'custom') {
+        return k.fn(v, name)
+    }
+
     let fail = { ok: false, v: undefined, msg: `invalid ${name}: must be ${k.d}` }
 
-    if (k.t === 'num') {
-        if (!(k.int ? iseint(v) : isenum(v))) {
-            return fail
-        }
-        let n = Number(v)
-        if (k.pos && !(n > 0)) {
-            return fail
-        }
-        return { ok: true, v: n, msg: '' }
+    if (k.t === 'one') {
+        let r = wsemiChkValue(v, k.kind, name, k.kopt)
+        return r.ok ? { ok: true, v: r.v, msg: '' } : fail
     }
 
     if (k.t === 'numor') {
@@ -102,66 +106,6 @@ function chkValue(v, name, k) {
             return fail
         }
         return { ok: true, v: n, msg: '' }
-    }
-
-    if (k.t === 'bol') {
-        if (v === true || v === false) {
-            return { ok: true, v, msg: '' }
-        }
-        return fail
-    }
-
-    if (k.t === 'fun') {
-        if (isfun(v)) {
-            return { ok: true, v, msg: '' }
-        }
-        return fail
-    }
-
-    if (k.t === 'obj') {
-        if (isPlainObj(v)) {
-            return { ok: true, v, msg: '' }
-        }
-        return fail
-    }
-
-    if (k.t === 'str') {
-        if (isestr(v)) {
-            return { ok: true, v, msg: '' }
-        }
-        return fail
-    }
-
-    if (k.t === 'enum') {
-        if (typeof v === 'string' && k.list.indexOf(v) >= 0) {
-            return { ok: true, v, msg: '' }
-        }
-        return fail
-    }
-
-    if (k.t === 'arr') {
-        if (!Array.isArray(v) || (!k.empty && v.length === 0)) {
-            return fail
-        }
-        let vs = []
-        for (let i = 0; i < v.length; i++) {
-            let e = v[i]
-            let n = toNum(e)
-            if (n !== null) {
-                vs.push(n)
-            }
-            else if (k.elem === 'N1' && typeof e === 'string') {
-                vs.push(e) //標記字串原樣保留
-            }
-            else {
-                return { ok: false, v: undefined, msg: `invalid ${name}[${i}]: must be ${k.de}` }
-            }
-        }
-        return { ok: true, v: vs, msg: '' }
-    }
-
-    if (k.t === 'custom') {
-        return k.fn(v, name)
     }
 
     throw new Error('unknown kind of parameter')

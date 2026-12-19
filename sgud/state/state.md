@@ -7,7 +7,8 @@
 - **範圍**:17 個匯出函數(`arrBinarySearch`、`arrBinarySearchClosest`、`binarySearch`、`cobyla`、`goldenSection`、`goldenSectionLiberate`、`limitBFGS`、`nelderMead`、`setpBracket`、`sdm`、`omlSA`、`omlTA`、`omlDE`、`omlRGA`、`omlHS`、`omlPSO`、`omlACO`)與 4 個 adapter 工廠(`_adapterACO`、`_adapterHS`、`_adapterSA`、`_adapterTA`,含其 `feedback`)之一般參數與 opt 全部已套(站點全集 258 列見 `sgud/rule/rulebook_param.md`,其中 8 列為 `opt.random`,見下節).
 - **做到哪裡**:
   - 種類由程式碼以 `chkParams` 宣告(`src/_checkParam.mjs`、`src/_optDecl.mjs`、`src/_validateDps.mjs`);數字字串轉換後只用轉換值;opt 給了而無效即報錯,不改用預設;失敗通道依函數型態(Promise 者 reject 字串、同步者 throw Error);訊息不帶輸入值.
-  - O1 一般物件之判定為 wsemi `isPlainObj`(1.9.91;站點 5 處:`kObj`、opt 本身、`dps[i]`、`opt.initSolution`、`schema[i]`),自寫版已刪除;已撤銷之 Proxy 等判型即拋錯者經失敗通道回報,他 realm 之一般物件可收.
+  - 單一值經 wsemi `chkValue`、資料陣列經 wsemi `chkValues`、opt 讀鍵經 `getOptReader`(R-PARAM-12);O1 一般物件:`kObj` 為 `chkValue` 之 O1(改過原型之陣列、包裝物件亦拒收),`dps[i]`、`opt.initSolution`、`schema[i]` 為 `isPlainObj`,opt 本身經 `getOptReader`;已撤銷之 Proxy 等判型即拋錯者經失敗通道回報,他 realm 之一般物件可收.
+  - 給 `opt.random` 時之取整數為 wsemi `randomIntRange`、`randomIntsNdpRange`(R-RANDOM-04);本套件已無自寫之取整數公式.
   - 規格:跨套件規格〈輸入參數之檢測機制〉(草案);本套件只適用已確定之部分(N2、範圍子型、B1、K3~K6、§6).
 - **對應規則帳本**:`sgud/rule/rulebook_param.md`(R-PARAM-01~10).
 - **對應測試**:`test/unit-param-checkParam.test.mjs`、`unit-param-search1d`、`unit-param-arrSearch`、`unit-param-multi`、`unit-param-oml`、`unit-param-adapters`、`unit-param-coverage`(表驅動輔助 `test/tools/paramMatrix.mjs`);判定經 wsemi 之行為案與靜態守門 `unit-param-wsemi`;局部搜尋之 Infinity 缺陷 `unit-localsearch-penalty`.
@@ -15,7 +16,6 @@
 
 ### 已知缺口與待辦
 
-- wsemi 資料陣列與單值檢測轉換函數(dspec §7 C-2,待第 920 項)發布後,`src/_checkParam.mjs` 之 `chkValue` 之 `arr`/`num` 改用之(宣告表保留).
 - dspec K3(2026-10-31):opt 各鍵「給了而無效」依規格應改用預設,本套件仍報錯(R-PARAM-03,K3 改版前之既定契約);改為預設為破壞性變更,待裁示(僅 `opt.random` 依 §11 維持拒絕).
 - 已完成(2026-12-06,排程第 951 項④):判定經 wsemi `isenum`/`iseint`/`isfun`/`isestr`、opt 讀鍵經 `getOptReader`(R-PARAM-12);規格 V4 丙(R-PARAM-11:7 個 oml 與 `sdm` 因 `opt.random` 拒收非一般物件之 opt,其餘函數視為未給);局部搜尋 SA/TA 之初始溫度與門檻遇 fitness 為 ±Infinity 取 1(R-PARAM-13,中5);`limitBFGS` 梯度範數 NaN/Infinity 為未收斂(O9).版本未改(發布由主控處理).
 - 已知不修(理由見規則帳本):回呼回傳值不檢(`funFit` 輸出、`funGenerationBefore` 回傳之覆寫值)、`dps[i].values` 元素為任意值、係數類 opt 只收 N2 未加範圍、`binarySearch` 之 `opt.delta` 未被演算法使用.
@@ -23,6 +23,7 @@
 
 ### 最近一次驗證
 
+- 2026-12-19(排程第 1368 項,參數檢查與取整數改用 wsemi `chkValue`/`chkValues`/`randomIntRange`/`randomIntsNdpRange`):`npm test`(並行)934 passing、0 failing,最終樹連跑 3 次同;機械變異檢查(改動行)87 個變異殺 86、存活 1 個為等價(傳給 wsemi chkValue 之名稱引數,其訊息未被採用);一個下游套件之複本以 HEAD 版與本輪版各跑全套皆 795 passing;`eslint src test --ext .mjs` 無錯誤;固定種子之完整最佳化 366 次前後逐位相同(含亂數抽取次數),收拒與訊息之差異僅限改過原型之陣列與包裝物件、陣列之存取器/繼承空洞/不實長度/撤銷之 Proxy 元素(使用端可觀察者列於 README〈Breaking changes〉),以及呼叫端走不到之不安全整數範圍與違約產生器(內部函數 `_random.mjs`,見 `rulebook_random.md`);`package.json` 之 `version` 未改.
 - 2026-12-06(排程第 951 項④,判定改用 wsemi、V4 丙、局部搜尋 SA/TA 之 Infinity 缺陷):`npm test`(並行)929 passing、0 failing、0 pending,連跑 5 次同;非並行 1 次同;`npm pack` 發布包解開之目錄(依賴解析自本套件 `node_modules`,未另行網路安裝)並行 1 次同;新增與改動之 3 個測試檔(`unit-localsearch-penalty`、`unit-param-wsemi`、`unit-param-checkParam`)各連跑 20 次皆過;`eslint src test --ext .mjs` 無錯誤;修前紅(舊 src 鏡像根跑最終測試,11 個測試檔 851 案)183 案失敗、修後 0;機械變異檢查(改動行 35 個變異)全殺(首輪 57 個變異存活 5 個:3 個隨冗餘分支刪除而消失、2 個補局部搜尋尺度之前提與起點種子後被殺);前後對拍(L3,各演算法 × 7 種局部搜尋 × 6 種目標函數含懲罰值 × 2 種亂數來源等 1516 案)1467 案逐位相同、49 案差異皆為預期之行為改變(下溢字串 21、非一般物件之 opt 24、下溢與精度遺失之拒收 4);`package.json` 之 `version` 未改(1.0.95).
 
 - 2026-12-01(第 789 項,wsemi 升 1.9.91、`isPlainObj` 改用 wsemi):`npm test`(並行)887 passing、0 failing、0 pending,非並行再跑一次同為 887 passing;受影響之 `unit-param-*` 7 檔與 `unit-random-coverage` 630 passing;修前紅 59 案(皆為新增案);逐站點變異(5 站點各改回自寫判定)5/5 被殺;`eslint src test --ext .mjs` 無錯誤.

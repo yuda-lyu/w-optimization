@@ -390,7 +390,7 @@ Every public function now checks its input parameters by kind, converts numeric 
 * **Positive number** (tolerances, steps, radii) and **positive integer** (iteration and population counts): the same as valid number plus the range.
 * **Boolean options** accept only `true`/`false` (`'n'`, `'false'`, `1`, `0` are invalid), **enumerated options** accept only the listed strings (case sensitive), **callbacks** must be functions.
 * `opt` may be omitted (`undefined`/`null`); each key may be `undefined`/`null` (default is used). **A key that is given but invalid is an error and never falls back to the default.**
-* **Plain object** (`opt`, each element of `dps` and `schema`, `opt.initSolution`, the `params` of `feedback`): judged by wsemi `isPlainObj`, only by the prototype (`Object.prototype` or `null`, including the `Object.prototype` of another realm such as a `vm` context or an iframe; `Symbol.toStringTag` is not read). A value that throws when judged (a revoked Proxy) is not a plain object.
+* **Plain object** (`opt`, each element of `dps` and `schema`, `opt.initSolution`, the `params` of `feedback`): judged only by the prototype (`Object.prototype` or `null`, including the `Object.prototype` of another realm such as a `vm` context or an iframe; `Symbol.toStringTag` is not read); the `params` of `feedback` additionally may not be an array or a boxed value, even if its prototype was changed. A value that throws when judged (a revoked Proxy) is not a plain object.
 
 Calls that change from silent to error:
 
@@ -436,6 +436,20 @@ The input checks now use the wsemi judgement functions (`isenum`, `iseint`, `isf
 | `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` with `LocalSearchMethod` `'SA'` or `'TA'` (the only functions with a `LocalSearchMethod`) when the fitness function returns `Infinity` (a penalty value) for the current best solution | the whole call rejected `invalid opt.saInitialTemperature: must be a valid number` (or `taThresholdInitial`) | works: the initial temperature (SA) or threshold (TA) of the local search is 5% of the fitness, at least 1, and is 1 when the fitness is `±Infinity` |
 
 Not changed: the value of a key that is given but invalid is still an error (never replaced by the default); the return values of the fitness function are still not checked (a `NaN` fitness is rejected later by `opt.initSolution.fitness` when the local search takes it as the start).
+
+### Checks through wsemi `chkValue` / `chkValues` (version after 1.0.106)
+
+Single values are now checked by wsemi `chkValue`, data arrays (`params` of `nelderMead`, `cobyla`, `limitBFGS`; `arr` of `arrBinarySearch` / `arrBinarySearchClosest`) by wsemi `chkValues`, and the integers drawn from `opt.random` come from wsemi `randomIntRange` / `randomIntsNdpRange`. Results for ordinary input, the messages and, with a fixed `opt.random`, the sequences of draws are unchanged. What changes (unusual input only):
+
+| Call | Before | Now |
+|---|---|---|
+| an array element that is an accessor (defined with `get`) | the getter was called and its value used (a throwing getter threw its own error) | `invalid <name>[i]: must be a readable value`; the getter is not called |
+| a sparse array whose hole is filled by its prototype chain | the inherited value was used | the hole is `undefined`, so invalid |
+| a data array that is a revoked Proxy, or a Proxy whose `length` is shorter than its own elements or not a length | `TypeError` for a revoked Proxy; the others were accepted truncated | `invalid <name>: must be a readable array` |
+| a data array that is a Proxy with a `get` trap | the values returned by the trap were used | the own values of the elements are used |
+| `feedback(params, fitness)` of the adapters with `params` that is an array or a boxed value whose prototype was changed to `Object.prototype` / `null` | accepted | `invalid params: must be a plain object` |
+
+Checking a very large data array takes longer than before (about 1 ms became about 14 ms for 100,000 elements).
 
 ## Documentation
 To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-optimization/global.html).
