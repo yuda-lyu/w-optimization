@@ -13,7 +13,7 @@ import randomIntsNdpRange from 'wsemi/src/randomIntsNdpRange.mjs'
 //
 //random 為 undefined 或 null(未給): 回傳預設, 行為同未有本檔之前: rand 用 Math.random, randInt 用 wsemi 之 randomIntRange, randIntsNdp 用 wsemi 之 randomIntsNdpRange
 //random 為函數(已由入口以 kFun 檢測): 一切隨機取值只經它, randInt 與 randIntsNdp 為 wsemi 之 randomIntRange、randomIntsNdpRange 給 opt.random(公式 floor(r * (hi - lo + 1) + lo), 結果大於 hi 時鉗制至 hi; 不重複者為部分 Fisher-Yates), 故取整數之分佈與範圍(含端點是否可取)與預設相同
-//  lo、hi 須為有效整數, n 須為正整數(wsemi 對非正整數之 n 改用 1); 本套件之呼叫端(oml 系列、sdm)皆傳整數, randIntsNdp 之 n 為正整數之 Np
+//  lo、hi 須為有效整數, n 須為正整數(wsemi 1.9.118 起 n 為 0 時回傳空陣列且不取亂數, 負數、小數等非預期者改用 1); 本套件之呼叫端(oml 系列、sdm)皆傳整數, randIntsNdp 之 n 為正整數之 Np
 //回傳值不檢測(同 funFit 等回呼之回傳值不檢)
 
 
