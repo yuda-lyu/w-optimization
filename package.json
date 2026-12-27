@@ -1,13 +1,13 @@
 {
   "name": "w-optimization",
-  "version": "1.0.113",
+  "version": "1.0.114",
   "description": "數值最佳化與搜尋演算法之工具集",
   "main": "dist/w-optimization.umd.js",
   "dependencies": {
-    "wsemi": "^1.9.125"
+    "wsemi": "^1.9.128"
   },
   "devDependencies": {
-    "w-package-tools": "^1.1.42"
+    "w-package-tools": "^1.1.43"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
