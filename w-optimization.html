@@ -2078,7 +2078,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值；達opt.maxIterations而仍未收斂，或適應函數回傳非數字時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值：x為收斂區間之中點時，y為該區間兩內點適應值之平均而不是x處之適應值，需要x處之值者自行以x再計算一次；x為起訖端點時，y為該端點之適應值。達opt.maxIterations而區間寬度仍大於opt.minTolerance，或適應函數於收斂區間之內點回傳非數字(含NaN)時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -2637,7 +2637,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值(其定義同goldenSection，x為收斂區間之中點時為兩內點適應值之平均，需要x處之值者自行再計算一次)；達opt.maxIterations而仍未收斂，或適應函數於收斂區間之內點回傳非數字(含NaN)時resolve為null；找不到起訖範圍時reject字串<code>can not find bounds by setpBracket</code>；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -3075,7 +3075,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；起點之梯度範數已小於opt.minTolerance時(含起點恰為極大值或鞍點)視為已收斂，x即為起點；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或一步落入Infinity之懲罰區)時reject字串<code>the norm of the gradient was unconverged</code></p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；起點之梯度範數已小於opt.minTolerance時(含起點恰為極大值或鞍點)視為已收斂，x即為起點；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或一步落入Infinity之懲罰區)時reject字串<code>the norm of the gradient was unconverged</code>；方向搜尋未收斂或於收斂處得非數字時reject字串<code>can not find approximate stepsize</code></p>
 </div>
 
 
@@ -3988,7 +3988,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlACO.mjs.html">omlACO.mjs</a>, <a href="omlACO.mjs.html#line55">line 55</a>
+        <a href="omlACO.mjs.html">omlACO.mjs</a>, <a href="omlACO.mjs.html#line56">line 56</a>
     </li></ul></dd>
     
 
@@ -4093,7 +4093,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列</p></td>
+            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值</p></td>
         </tr>
 
     
@@ -4407,7 +4407,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大核心執行次數，預設1000000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每代結束時才比對，初始族群與進行中之一代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -4645,7 +4645,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)。種類：函數</p></td>
+            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -4683,7 +4683,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(整個蟻群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫。種類：函數</p></td>
+            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(整個蟻群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -4721,7 +4721,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數</p></td>
+            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -4759,7 +4759,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數</p></td>
+            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -5261,7 +5261,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlDE.mjs.html">omlDE.mjs</a>, <a href="omlDE.mjs.html#line55">line 55</a>
+        <a href="omlDE.mjs.html">omlDE.mjs</a>, <a href="omlDE.mjs.html#line56">line 56</a>
     </li></ul></dd>
     
 
@@ -5366,7 +5366,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列</p></td>
+            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值</p></td>
         </tr>
 
     
@@ -5551,7 +5551,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入族群個體數，預設40。種類：有效數字，正整數，且不得小於opt.deMutation所需之最小個體數('1R2RR'為3，'1B2RR'與'1R2BR'為2，'1R4RRRR'為5，'1B4RRRR'、'1R4BRRR'與'1S4BSRR'為4)</p></td>
+            <td class="description last"><p>輸入族群個體數，預設40。種類：有效數字，正整數，且不得小於opt.deMutation所需之最小個體數('1R2RR'為3，'1B2RR'與'1R2BR'為2，'1R4RRRR'為5，'1B4RRRR'、'1R4BRRR'與'1S4BSRR'為4)；每代抽取親代之耗時約與opt.Np之平方成正比，取大值前宜先估算</p></td>
         </tr>
 
     
@@ -5680,7 +5680,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大核心執行次數，預設1000000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每代結束時才比對，初始族群與進行中之一代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -5878,7 +5878,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,世代序號)。種類：函數</p></td>
+            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,世代序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -5916,7 +5916,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數</p></td>
+            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測，惟覆寫deMutation而其所需之最小個體數大於opt.Np時reject，字樣同opt.Np之檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -5954,7 +5954,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數</p></td>
+            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -6496,7 +6496,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlHS.mjs.html">omlHS.mjs</a>, <a href="omlHS.mjs.html#line52">line 52</a>
+        <a href="omlHS.mjs.html">omlHS.mjs</a>, <a href="omlHS.mjs.html#line53">line 53</a>
     </li></ul></dd>
     
 
@@ -6601,7 +6601,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列</p></td>
+            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值</p></td>
         </tr>
 
     
@@ -6915,7 +6915,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大核心執行次數，預設1000000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每次迭代結束時才比對，初始族群與進行中之迭代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -7113,7 +7113,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迭代序號)。種類：函數</p></td>
+            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迭代序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -7151,7 +7151,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數</p></td>
+            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測，惟覆寫hsHMC而其所需之最小個數大於opt.Ns時reject，字樣同opt.Ns之檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -7189,7 +7189,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數</p></td>
+            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -7642,7 +7642,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlPSO.mjs.html">omlPSO.mjs</a>, <a href="omlPSO.mjs.html#line53">line 53</a>
+        <a href="omlPSO.mjs.html">omlPSO.mjs</a>, <a href="omlPSO.mjs.html#line54">line 54</a>
     </li></ul></dd>
     
 
@@ -7747,7 +7747,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列</p></td>
+            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值</p></td>
         </tr>
 
     
@@ -8061,7 +8061,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大核心執行次數，預設1000000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每代結束時才比對，初始族群與進行中之一代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -8259,7 +8259,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)。種類：函數</p></td>
+            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -8297,7 +8297,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(整個粒子群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫。種類：函數</p></td>
+            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(整個粒子群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -8335,7 +8335,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數</p></td>
+            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -8373,7 +8373,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數</p></td>
+            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -8875,7 +8875,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlRGA.mjs.html">omlRGA.mjs</a>, <a href="omlRGA.mjs.html#line72">line 72</a>
+        <a href="omlRGA.mjs.html">omlRGA.mjs</a>, <a href="omlRGA.mjs.html#line73">line 73</a>
     </li></ul></dd>
     
 
@@ -8980,7 +8980,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列</p></td>
+            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值</p></td>
         </tr>
 
     
@@ -9165,7 +9165,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入族群個體數，預設40。種類：有效數字，正整數，且不得小於opt.rgaCrossover所需之最小個體數('DE2 Crossover'、'4P Crossover'與'4PB Crossover'為4，'DE1 Crossover'、'3P Crossover'與'3PB Crossover'為3，其餘為2)</p></td>
+            <td class="description last"><p>輸入族群個體數，預設40。種類：有效數字，正整數，且不得小於opt.rgaCrossover所需之最小個體數('DE2 Crossover'、'4P Crossover'與'4PB Crossover'為4，'DE1 Crossover'、'3P Crossover'與'3PB Crossover'為3，其餘為2)；opt.rgaSelection為'Roulette Wheel Selection'或'Ranking Selection'，或opt.rgaCrossover為'Guiding Function'時，每代耗時約與opt.Np之平方成正比，取大值前宜先估算</p></td>
         </tr>
 
     
@@ -9294,7 +9294,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大核心執行次數，預設1000000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每代結束時才比對，初始族群與進行中之一代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -9492,7 +9492,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,世代序號)。種類：函數</p></td>
+            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,世代序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -9530,7 +9530,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數</p></td>
+            <td class="description last"><p>輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測，惟覆寫rgaCrossover而其所需之最小個體數大於opt.Np時reject，字樣同opt.Np之檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -9568,7 +9568,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數</p></td>
+            <td class="description last"><p>輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -10079,7 +10079,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列</p></td>
+            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值</p></td>
         </tr>
 
     
@@ -10307,7 +10307,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大核心執行次數，預設1000000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每輪結束時才比對，初始解與第1輪必執行，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -10511,7 +10511,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)。種類：函數</p></td>
+            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -10549,7 +10549,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(現解,最佳解,迴圈序號)，停止之那一輪不呼叫。種類：函數</p></td>
+            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(現解,最佳解,迴圈序號)，停止之那一輪不呼叫，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -10625,7 +10625,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入初始解(LocalSearch模式)，不給則隨機初始化。種類：一般物件，ps為非空陣列(元素為本套件內部結構，不逐一檢測)，fitness為適應函數值(數字或數字字串，轉換後使用，另收+-Infinity作為懲罰值)</p></td>
+            <td class="description last"><p>輸入初始解(LocalSearch模式)，不給則隨機初始化。種類：一般物件，ps為非空陣列(元素為本套件內部結構，不逐一檢測)，fitness為適應函數值(數字或數字字串，轉換後使用，另收+-Infinity作為懲罰值)；各變數之值依其ind取自dps，不使用給入之value(ind不是該變數之有效指標者除外)</p></td>
         </tr>
 
     
@@ -10696,7 +10696,7 @@ test3()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNl,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution(全部已評估者與初始解中適應值最小者，不論是否曾被採用),hists,stopMode,stopNl,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -10847,7 +10847,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列</p></td>
+            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值</p></td>
         </tr>
 
     
@@ -11075,7 +11075,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大核心執行次數，預設1000000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每輪結束時才比對，初始解與第1輪必執行，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -11198,7 +11198,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入初始門檻，預設1。種類：有效數字</p></td>
+            <td class="description last"><p>輸入初始門檻，預設1，可為負，此時改善量不足者不採用為現解，但仍計入bestSolution。種類：有效數字</p></td>
         </tr>
 
     
@@ -11276,7 +11276,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)。種類：函數</p></td>
+            <td class="description last"><p>輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -11314,7 +11314,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(現解,最佳解,迴圈序號)，因NContiguous或NCore而停止之那一輪不呼叫。種類：函數</p></td>
+            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(現解,最佳解,迴圈序號)，因NContiguous或NCore而停止之那一輪不呼叫，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數</p></td>
         </tr>
 
     
@@ -11390,7 +11390,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入初始解(LocalSearch模式)，不給則隨機初始化。種類：一般物件，ps為非空陣列(元素為本套件內部結構，不逐一檢測)，fitness為適應函數值(數字或數字字串，轉換後使用，另收+-Infinity作為懲罰值)</p></td>
+            <td class="description last"><p>輸入初始解(LocalSearch模式)，不給則隨機初始化。種類：一般物件，ps為非空陣列(元素為本套件內部結構，不逐一檢測)，fitness為適應函數值(數字或數字字串，轉換後使用，另收+-Infinity作為懲罰值)；各變數之值依其ind取自dps，不使用給入之value(ind不是該變數之有效指標者除外)</p></td>
         </tr>
 
     
@@ -11461,7 +11461,7 @@ test3()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNl,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution(全部已評估者與初始解中適應值最小者，不論是否曾被採用),hists,stopMode,stopNl,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -11506,7 +11506,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="sdm.mjs.html">sdm.mjs</a>, <a href="sdm.mjs.html#line317">line 317</a>
+        <a href="sdm.mjs.html">sdm.mjs</a>, <a href="sdm.mjs.html#line452">line 452</a>
     </li></ul></dd>
     
 
@@ -11611,7 +11611,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列</p></td>
+            <td class="description last"><p>輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值</p></td>
         </tr>
 
     
@@ -11866,7 +11866,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入初始解(LocalSearch模式)，不給則隨機初始化。種類：一般物件，ps為非空陣列(元素為本套件內部結構，不逐一檢測)，fitness為適應函數值(數字或數字字串，轉換後使用，另收+-Infinity作為懲罰值)</p></td>
+            <td class="description last"><p>輸入初始解(LocalSearch模式)，不給則隨機初始化。種類：一般物件，ps為非空陣列(元素為本套件內部結構，不逐一檢測)，fitness為適應函數值(數字或數字字串，轉換後使用，另收+-Infinity作為懲罰值)；各變數之值依其ind取自dps，不使用給入之value(ind不是該變數之有效指標者除外)</p></td>
         </tr>
 
     
@@ -11937,7 +11937,7 @@ test3()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution(全部已評估者與初始解中適應值最小者，不論是否在下降路徑上),stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -12489,7 +12489,7 @@ test()
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 16:07:26 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 04:29:17 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

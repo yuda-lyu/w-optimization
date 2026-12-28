@@ -61,6 +61,7 @@ import _modifyParameter from './_modifyParameter.mjs'
 import _isSameSolution from './_isSameSolution.mjs'
 import _dynamicValue from './_dynamicValue.mjs'
 import _localSearch from './_localSearch.mjs'
+import _cloneSolution, { _keepLowest } from './_cloneSolution.mjs'
 import _penalizeFitness from './_penalizeFitness.mjs'
 import { _makeRandom } from './_random.mjs'
 
@@ -70,21 +71,21 @@ import { _makeRandom } from './_random.mjs'
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p4.omlHS.test.mjs Github}
  * @memberOf w-optimization
- * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列
+ * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值
  * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.Ni=10000] 輸入最大Improvisation迭代次數，預設10000，實際至多執行Ni+1次(序號0至Ni)，達上限而停止時stopNi為Ni。種類：有效數字，正整數
  * @param {Number|String} [opt.Ns=20] 輸入Harmony Memory Size，預設20。種類：有效數字，正整數，且不得小於opt.hsHMC所需之最小個數('Original'為1，'2M Consideration'與'2MB Consideration'為2，'3M Consideration'與'3MB Consideration'為3，'4M Consideration'與'4MB Consideration'為4)
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數
  * @param {Number|String} [opt.NRepeat=1] 輸入最大再搜尋次數，預設1。種類：有效數字，正整數
- * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數，預設1000000。種類：有效數字，正整數
+ * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每次迭代結束時才比對，初始族群與進行中之迭代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數
  * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'
  * @param {Boolean} [opt.UseRepeat=true] 輸入是否使用再搜尋策略，預設true。種類：布林，只收true或false('true'、'n'、1等皆為無效)
  * @param {Boolean} [opt.UseImmigration=true] 輸入是否使用移民策略，預設true。種類：布林，說明同opt.UseRepeat
  * @param {String} [opt.LocalSearchMethod='NelderMead'] 輸入局部搜尋方法，預設'NelderMead'。種類：列舉字串，'None'(不做局部搜尋)、'Neighbor'、'TA'、'SA'、'OneGold'、'Gold'、'NelderMead'
- * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,迭代序號)。種類：函數
- * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數
- * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數
+ * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,迭代序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測，惟覆寫hsHMC而其所需之最小個數大於opt.Ns時reject，字樣同opt.Ns之檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Number|String} [opt.hsHMCRStart=0.9] 輸入初始HMCR(Harmony Memory Consideration Rate)，預設0.9。種類：有效數字
  * @param {Number|String} [opt.hsHMCREnd=0.9] 輸入最終HMCR，預設0.9。種類：有效數字
  * @param {Number|String} [opt.hsHMCRDynamic=0] 輸入動態HMCR，預設0。種類：有效數字
@@ -184,13 +185,17 @@ async function omlHS(dps, funFit, opt = {}) {
         '4M Consideration': 4,
         '4MB Consideration': 4,
     }
+    let errMin = 'invalid opt.Ns: must be at least the minimum required by opt.hsHMC'
     if (Ns &lt; hmcNsMin[hsHMC]) {
-        return Promise.reject('invalid opt.Ns: must be at least the minimum required by opt.hsHMC')
+        return Promise.reject(errMin)
     }
 
     let iRepeat = 0 //初始化再搜尋次數
     let iContinue = 0 //初始化現在連續未更新次數
     let iExecute = 0 //初始化核心分析次數
+
+    //sLow, 全部已評估者中適應值最小者之複本, 只供updateBest計入最佳解, 不參與搜尋過程
+    let sLow = null
 
     //calcFitness
     let calcFitness = async (_s, from) => {
@@ -204,6 +209,7 @@ async function omlHS(dps, funFit, opt = {}) {
             ps: _s.ps,
             fitness: _penalizeFitness(f),
         }
+        sLow = _keepLowest(sLow, s)
         return s
     }
 
@@ -235,10 +241,10 @@ async function omlHS(dps, funFit, opt = {}) {
         memory = sortBy(memory, 'fitness')
 
         //push
-        hists.push(cloneDeep(memory[0]))
+        hists.push(_cloneSolution(memory[0]))
 
         //bestSolution
-        bestSolution = cloneDeep(memory[0])
+        bestSolution = _cloneSolution(memory[0])
 
     }
 
@@ -426,16 +432,19 @@ async function omlHS(dps, funFit, opt = {}) {
     //paramsGiven, 使用端給之超參數, 每代皆由此組params, 使funGenerationBefore之覆寫只及於該代
     let paramsGiven = { hsHMC, hsPA, ModeOutLimit, LocalSearchMethod }
 
-    //updateBest, 較目前最佳解更優者即記為最佳解, 並告知funGetBetter
-    let updateBest = (s, i) => {
+    //updateBest, 較目前最佳解更優者即記為最佳解, 並告知funGetBetter; 局部搜尋評估過而未回傳之更低者亦計入
+    let updateBest = async (s, i) => {
+        if (sLow !== null &amp;&amp; sLow.fitness &lt; s.fitness) {
+            s = sLow
+        }
         if (bestSolution.fitness > s.fitness) {
 
             //update
-            bestSolution = cloneDeep(s)
+            bestSolution = _cloneSolution(s)
 
             //funGetBetter
             if (isfun(funGetBetter)) {
-                funGetBetter(cloneDeep(bestSolution), i)
+                await funGetBetter(_cloneSolution(bestSolution), i)
             }
 
         }
@@ -463,6 +472,11 @@ async function omlHS(dps, funFit, opt = {}) {
             })
             if (r &amp;&amp; r.params) {
                 params = { ...params, ...r.params }
+            }
+
+            //覆寫後之hsHMC可能需要更多個體, 以入口之同一張表重檢
+            if (Ns &lt; hmcNsMin[params.hsHMC]) {
+                return Promise.reject(errMin)
             }
         }
 
@@ -536,7 +550,7 @@ async function omlHS(dps, funFit, opt = {}) {
         }
 
         //push (對齊 .bas: hists 記錄 strategy 後之 final memory[0])
-        hists.push(cloneDeep(memory[0]))
+        hists.push(_cloneSolution(memory[0]))
 
         //iContinue (對齊 .bas: 反映 strategy 後之 final memory[0])
         if (fitnessLoop > memory[0].fitness) {
@@ -579,7 +593,7 @@ async function omlHS(dps, funFit, opt = {}) {
         }
 
         //bestSolution, 於再搜尋之後才更新, 使其產生之較佳者亦計入(於本代停止者沒有下一代可反映); 再搜尋不變更memory[0], 故本代原有之最佳者仍在
-        updateBest(memory[0], i)
+        await updateBest(memory[0], i)
 
         //stopMode
         if (i >= Ni) {
@@ -639,7 +653,7 @@ export default omlHS
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 16:07:26 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 04:29:17 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>
