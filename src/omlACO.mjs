@@ -13,6 +13,8 @@ import _isSameSolution from './_isSameSolution.mjs'
 import _dynamicValue from './_dynamicValue.mjs'
 import _pickByWeights from './_pickByWeights.mjs'
 import _localSearch from './_localSearch.mjs'
+import _penalizeFitness from './_penalizeFitness.mjs'
+import { _createPheromone, _updatePheromone } from './_pheromone.mjs'
 import { _makeRandom } from './_random.mjs'
 
 
@@ -22,9 +24,9 @@ import { _makeRandom } from './_random.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p4.omlACO.test.mjs Github}
  * @memberOf w-optimization
  * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列
- * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給
+ * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
- * @param {Number|String} [opt.Nl=10000] 輸入最大總迴圈數，預設10000。種類：有效數字，正整數
+ * @param {Number|String} [opt.Nl=10000] 輸入最大總迴圈數，預設10000，實際至多執行Nl+1輪(序號0至Nl)，達上限而停止時stopNl為Nl。種類：有效數字，正整數
  * @param {Number|String} [opt.Na=40] 輸入螞蟻數，預設40。種類：有效數字，正整數
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數
  * @param {Number|String} [opt.NRepeat=1] 輸入最大再搜尋次數，預設1。種類：有效數字，正整數
@@ -35,7 +37,7 @@ import { _makeRandom } from './_random.mjs'
  * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'
  * @param {Boolean} [opt.UseForcedExplore=true] 輸入是否每代強制重產後半族群，預設true。種類：布林，說明同opt.UseRepeat
  * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)。種類：函數
- * @param {Function} [opt.funEndLoop] 輸入每次主迴圈結束後呼叫之函數。種類：函數
+ * @param {Function} [opt.funEndLoop] 輸入每次主迴圈結束後呼叫之函數，將傳入(整個蟻群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫。種類：函數
  * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數
  * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數
  * @param {Number|String} [opt.acoExploitationRateStart=0.8] 輸入初始開發率(小為開發，大為探索)，預設0.8。種類：有效數字
@@ -48,7 +50,7 @@ import { _makeRandom } from './_random.mjs'
  * @param {Number|String} [opt.acoRoEnd=0.1] 輸入最終區域費洛蒙更新係數，預設0.1。種類：有效數字
  * @param {Number|String} [opt.acoRoDynamic=0] 輸入動態區域費洛蒙更新係數，預設0。種類：有效數字
  * @param {Function} [opt.random] 輸入亂數產生函數，須回傳[0,1)之數字(同Math.random之約定，回傳值不檢測)。給了則該次呼叫之一切隨機取值(含初始族群、各螞蟻之選點、移民、再搜尋、強制探索、局部搜尋)皆只經它，同題同選項同序列即得同結果(含適應函數被呼叫之序列)，同一函數勿同時交給多個進行中之呼叫；未給(undefined或null)則用Math.random(取整數時用wsemi之randomIntRange)。種類：函數
- * @returns {Promise} 回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNl,stopExecutions；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
+ * @returns {Promise} 回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNl,stopIteration(值同stopNl，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  */
 async function omlACO(dps, funFit, opt = {}) {
     //Ant Colony Optimization, 蟻群最佳化
@@ -123,7 +125,7 @@ async function omlACO(dps, funFit, opt = {}) {
         }
         let s = {
             ps: _s.ps,
-            fitness: f,
+            fitness: _penalizeFitness(f),
         }
         return s
     }
@@ -136,11 +138,8 @@ async function omlACO(dps, funFit, opt = {}) {
 
     let ants = []
 
-    //pheromone[i][j] = 第i個變數的第j個ind的費洛蒙值; 初始全0
-    let pheromone = []
-    for (let i = 0; i < Nd; i++) {
-        pheromone.push(new Array(dps[i].n).fill(0))
-    }
+    //pheromone.values[i][j] = 第i個變數的第j個ind的費洛蒙值; 初始全0
+    let pheromone = _createPheromone(map(dps, 'n'))
 
     //pheromoneUpdate, 對應AE_ACO_Pheromone_UpdatingRule, 更新ant[k]路徑上的費洛蒙
     let pheromoneUpdate = (ant, rRatio) => {
@@ -154,10 +153,7 @@ async function omlACO(dps, funFit, opt = {}) {
         }
         rPheromone = 1 / rPheromone
 
-        for (let i = 0; i < Nd; i++) {
-            let j = ant.ps[i].ind
-            pheromone[i][j] = (1 - rRatio) * pheromone[i][j] + rRatio * rPheromone
-        }
+        _updatePheromone(pheromone, map(ant.ps, 'ind'), rRatio, ant.fitness, rPheromone)
     }
 
     //初始化族群: 隨機產生Na隻螞蟻, 各做Local Updating Rule
@@ -192,10 +188,11 @@ async function omlACO(dps, funFit, opt = {}) {
             for (let i = 0; i < Nd; i++) {
 
                 //計算沒費洛蒙的節點數
-                let pn = pheromone[i].length
+                let row = pheromone.values[i]
+                let pn = row.length
                 let noPheromoneN = 0
                 for (let j = 0; j < pn; j++) {
-                    if (pheromone[i][j] === 0) {
+                    if (row[j] === 0) {
                         noPheromoneN++
                     }
                 }
@@ -210,7 +207,7 @@ async function omlACO(dps, funFit, opt = {}) {
                     }
                     else {
                         //至少有1點有費洛蒙 → 按權重加權挑選
-                        j = _pickByWeights(pheromone[i], R.rand())
+                        j = _pickByWeights(row, R.rand())
                     }
                 }
                 else {
@@ -223,7 +220,7 @@ async function omlACO(dps, funFit, opt = {}) {
                         //收集沒費洛蒙的節點清單, 隨機選一
                         let excList = []
                         for (let jj = 0; jj < pn; jj++) {
-                            if (pheromone[i][jj] === 0) {
+                            if (row[jj] === 0) {
                                 excList.push(jj)
                             }
                         }
@@ -252,6 +249,9 @@ async function omlACO(dps, funFit, opt = {}) {
         pheromoneUpdate(ants[0], acoAlpha)
     }
 
+    //paramsGiven, 使用端給之超參數, 每代皆由此組params, 使funGenerationBefore之覆寫只及於該代
+    let paramsGiven = { ModeOutLimit, LocalSearchMethod }
+
     //搜尋
     let i = -1
     while (true) {
@@ -262,8 +262,7 @@ async function omlACO(dps, funFit, opt = {}) {
             acoExploitationRate: _dynamicValue(acoExploitationRateStart, acoExploitationRateEnd, acoExploitationRateDynamic, iContinue, NContiguous),
             acoAlpha: _dynamicValue(acoAlphaStart, acoAlphaEnd, acoAlphaDynamic, iContinue, NContiguous),
             acoRo: _dynamicValue(acoRoStart, acoRoEnd, acoRoDynamic, iContinue, NContiguous),
-            ModeOutLimit,
-            LocalSearchMethod,
+            ...paramsGiven,
         }
 
         //funGenerationBefore: 自適應接口, 讓外部覆寫本代要用的超參數

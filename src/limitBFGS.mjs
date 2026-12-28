@@ -23,6 +23,7 @@ function getApproximateGradientFunction(fun, delta) {
     async function funcg(x) {
         let deltaX = delta
         let deltaY
+        let y0 = null
         let xNew = []; let dy = []
 
         let i; let j; let n = x.length
@@ -31,12 +32,14 @@ function getApproximateGradientFunction(fun, delta) {
                 xNew[j] = (i === j) ? (x[j] + deltaX) : x[j]
             }
 
-            deltaY = await func(xNew) - await func(x)
+            deltaY = await func(xNew)
+            y0 = await func(x)
+            deltaY -= y0
 
             dy[i] = deltaY / deltaX
         }
 
-        return dy
+        return { dy, y0 }
     }
 
     return funcg
@@ -65,15 +68,15 @@ function getIdentityMatrix(size) {
  * Doc: {@link https://www.hankcs.com/ml/l-bfgs.html 理解L-BFGS算法}
  * Fork: {@link https://github.com/yanceyou/bfgs-algorithm/blob/master/lib/BFGSAlgorithm.js BFGSAlgorithm.js}
  *
- * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/limitBFGS.test.js Github}
+ * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.limitBFGS.test.mjs Github}
  * @memberOf w-optimization
  * @param {Function} fun 輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標。種類：函數，必給
  * @param {Array} params 輸入初始變數組，若適應函數fun需輸入3參數，則就需輸入[a,b,c]陣列作為初始值。種類：資料陣列，必給，非空陣列，元素為有效數字：數字或數字字串(轉換後使用)，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效，訊息帶元素索引；不改寫呼叫端之陣列
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
- * @param {Number|String} [opt.maxIterations=200] 輸入最大迭代次數，預設200。種類：有效數字，正整數
+ * @param {Number|String} [opt.maxIterations=200] 輸入最大迭代次數，預設200，實際至多執行maxIterations+2次方向搜尋，其後仍未收斂時reject字串`iterator > maxIterations[<maxIterations>]`。種類：有效數字，正整數
  * @param {Number|String} [opt.minTolerance=1e-6] 輸入最小收斂門檻值，預設1e-6。種類：有效數字，正數
  * @param {Number|String} [opt.delta=1e-5] 輸入求解近似梯度時步長，預設1e-5。種類：有效數字，正數
- * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或一步落入Infinity之懲罰區)時reject字串`the norm of the gradient was unconverged`
+ * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；起點之梯度範數已小於opt.minTolerance時(含起點恰為極大值或鞍點)視為已收斂，x即為起點；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或一步落入Infinity之懲罰區)時reject字串`the norm of the gradient was unconverged`
  * @example
  *
  * async function test() {
@@ -84,13 +87,13 @@ function getIdentityMatrix(size) {
  *     }
  *
  *     console.log(await limitBFGS(fun, [0]))
- *     // => { count: 85, y: -1, x: [ -90.00000038876749 ] }
+ *     // => { count: 85, y: -1, x: [ -90.00000038876705 ] }
  *
  *     console.log(await limitBFGS(fun, [87]))
- *     // => { count: 98, y: -1, x: [ -90.00000021058614 ] }
+ *     // => { count: 98, y: -1, x: [ -89.99999967036541 ] }
  *
  *     console.log(await limitBFGS(fun, [90]))
- *     // => { count: 2, y: 100000000000000000000, x: null }
+ *     // => { count: 2, y: 1, x: [ 90 ] }
  *
  * }
  *
@@ -140,7 +143,8 @@ async function limitBFGS(fun, params, opt = {}) {
     // console.log('df', df)
 
     // the gradient of the function evaluated at x[k]: g[k]  (x[0] = x0)
-    let g = await df(x)
+    let r0 = await df(x)
+    let g = r0.dy
     // console.log('g', g)
 
     // the inverse of approximate Hessian matrix: B[k]  (B[0] = I)
@@ -153,7 +157,7 @@ async function limitBFGS(fun, params, opt = {}) {
     let stepsize = 0
     let isConverges = false
     let iterator = -1
-    let besty = 1e20
+    let besty = Infinity
     let bestx = null
 
     async function step() {
@@ -227,7 +231,7 @@ async function limitBFGS(fun, params, opt = {}) {
         }
 
         //update g, 更新梯度向量, ▽f(x[k + 1]) -> y[k] = g[k + 1] - g[k] -> y = df(x[k + 1]) - df(x[k])
-        let _g = await df(x)
+        let _g = (await df(x)).dy
         // console.log('_g', _g)
         let y = []
         for (i = 0; i < dimension; i++) {
@@ -280,6 +284,12 @@ async function limitBFGS(fun, params, opt = {}) {
             return Promise.reject(err)
         }
         await step()
+    }
+
+    //起點之梯度範數已小於門檻, 未做任何方向搜尋, 最佳解即為起點
+    if (bestx === null) {
+        besty = r0.y0
+        bestx = params
     }
 
     return {

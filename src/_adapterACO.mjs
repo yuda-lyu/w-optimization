@@ -1,7 +1,9 @@
 import randomIntRange from 'wsemi/src/randomIntRange.mjs'
 import { kNum, kObj, kFit, chkParams } from './_checkParam.mjs'
-import { kSchema } from './_validateDps.mjs'
+import { kSchema, _copySchema } from './_validateDps.mjs'
 import _pickByWeights from './_pickByWeights.mjs'
+import _penalizeFitness from './_penalizeFitness.mjs'
+import { _createPheromone, _updatePheromone } from './_pheromone.mjs'
 
 
 //_adapterACO, ACO meta-optimizer 工廠
@@ -24,8 +26,8 @@ import _pickByWeights from './_pickByWeights.mjs'
 //API:
 //  suggest()                     —抽一組 params 物件, 對應 omlACO 單一螞蟻路徑
 //  feedback(params, fitness)     —用 fitness 強化 params 對應之 pheromone 位置
-//  getPheromones()               —讀目前 pheromone 二維陣列 (除錯/觀察用)
-//  getSchema()                   —讀目前 schema (除錯/觀察用)
+//  getPheromones()               —讀目前 pheromone 二維陣列之複本 (除錯/觀察用); fitness 約 -709 以下使沉積值溢位後改為相對值, 只有同列之比例有意義
+//  getSchema()                   —讀目前 schema 之複本 (除錯/觀察用)
 //
 //種類(dspec 輸入參數之檢測機制), 輸入無效時同步 throw Error(訊息格式 `invalid <名稱>: must be <種類描述>`, 不含輸入值):
 //  schema                 非空陣列, 元素為一般物件 { name, values }: name 為非空字串且不得重複, values 為非空陣列(候選值, 任意值)
@@ -42,12 +44,11 @@ function _adapterACO(schema, opt = {}) {
     if (c.err !== '') {
         throw new Error(c.err)
     }
+    schema = c.vs[0]
     let { acoExploitationRate, acoAlpha } = c.o
 
     //對每個 schema item 維護 pheromone 陣列(長度 = values 陣列長度)
-    let pheromones = schema.map((s) => {
-        return new Array(s.values.length).fill(0)
-    })
+    let pheromone = _createPheromone(schema.map((s) => s.values.length))
 
     //idx → 實際值
     let idxToValue = (s, idx) => {
@@ -68,12 +69,13 @@ function _adapterACO(schema, opt = {}) {
 
             schema.forEach((s, i) => {
 
-                let pn = pheromones[i].length
+                let row = pheromone.values[i]
+                let pn = row.length
 
                 //計算沒費洛蒙的節點數
                 let noPheromoneN = 0
                 for (let j = 0; j < pn; j++) {
-                    if (pheromones[i][j] === 0) {
+                    if (row[j] === 0) {
                         noPheromoneN++
                     }
                 }
@@ -88,7 +90,7 @@ function _adapterACO(schema, opt = {}) {
                     }
                     else {
                         //至少有1點有費洛蒙 → 按權重加權挑選
-                        idx = _pickByWeights(pheromones[i], Math.random())
+                        idx = _pickByWeights(row, Math.random())
                     }
                 }
                 else {
@@ -101,7 +103,7 @@ function _adapterACO(schema, opt = {}) {
                         //收集沒費洛蒙的節點清單, 隨機選一
                         let excList = []
                         for (let jj = 0; jj < pn; jj++) {
-                            if (pheromones[i][jj] === 0) {
+                            if (row[jj] === 0) {
                                 excList.push(jj)
                             }
                         }
@@ -123,7 +125,7 @@ function _adapterACO(schema, opt = {}) {
             if (cf.err !== '') {
                 throw new Error(cf.err)
             }
-            fitness = cf.vs[1]
+            fitness = _penalizeFitness(cf.vs[1])
 
             //rPheromone: fitness 越小, pheromone 強化越大
             let rPheromone
@@ -135,18 +137,13 @@ function _adapterACO(schema, opt = {}) {
                 rPheromone = Math.exp(1 - fitness)
             }
 
-            schema.forEach((s, i) => {
-                let idx = valueToIdx(s, params[s.name])
-                if (idx >= 0 && idx < pheromones[i].length) {
-                    //凸組合公式(對齊 omlACO 主版, 非 VB Support 版之累加公式)
-                    pheromones[i][idx] = (1 - acoAlpha) * pheromones[i][idx] + acoAlpha * rPheromone
-                }
-            })
+            //凸組合公式(對齊 omlACO 主版, 非 VB Support 版之累加公式)
+            _updatePheromone(pheromone, schema.map((s) => valueToIdx(s, params[s.name])), acoAlpha, fitness, rPheromone)
         },
 
-        getPheromones: () => pheromones,
+        getPheromones: () => pheromone.values.map((row) => [...row]),
 
-        getSchema: () => schema,
+        getSchema: () => _copySchema(schema),
 
     }
 }

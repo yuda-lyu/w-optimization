@@ -76,9 +76,9 @@ npm i w-optimization
 
 * **Call**: `await omlPSO(dps, funFit, opt)`; the others are called the same way.
 * **`dps`** (required): a non-empty array, one element per design variable, each `{ values: [...available values], n: values.length }`. `n` must equal the length of `values`. The search works on the indices and only hands the values to `funFit`, but the default local search `'NelderMead'` needs numeric values (set `LocalSearchMethod` to another method for values of other kinds).
-* **`funFit`** (required): a function that receives the array of the chosen values (one per design variable, in the order of `dps`) and returns the fitness; the search **minimizes** it. It may return a Promise.
-* **Result** (a Promise resolving an object): `bestSolution` (`{ ps: [{ ind, value }, ...], fitness }`), `hists` (the history, one entry per loop), `stopMode` (why it stopped), `stopNl` / `stopNg` / `stopNi` (the loop count; `omlPSO`, `omlACO`, `omlSA`, `omlTA` use `stopNl`, `omlDE`, `omlRGA` use `stopNg`, `omlHS` uses `stopNi`), `stopExecutions` (the number of fitness evaluations). Invalid input rejects with a string such as `invalid opt.random: must be a function` (see Breaking changes).
-* **Common options** (all optional): the loop limit (`Nl`; `Ng` for `omlDE` and `omlRGA`; `Ni` for `omlHS`), the population size (`Np`; `Na` for `omlACO`; `Ns` for `omlHS`), `NContiguous` (stop after that many loops without a better solution), `NRepeat` and `UseRepeat` (restart the population), `UseImmigration` (replace duplicated individuals), `NCore` (limit of `funFit` calls), `ModeOutLimit` (`'Mapping'`, `'Limit'` or `'Random'`: how an index that leaves its list is handled), `LocalSearchMethod` (`'None'`, `'Neighbor'`, `'TA'`, `'SA'`, `'OneGold'`, `'Gold'`, `'NelderMead'`; default `'NelderMead'`), the callbacks `funGetBetter` and `funEndLoop`, and the operator options of each algorithm. Not every option exists in every function; all options are listed in the documentation of each function.
+* **`funFit`** (required): a function that receives the array of the chosen values (one per design variable, in the order of `dps`) and returns the fitness; the search **minimizes** it. It may return a Promise. A fitness of `NaN`, `Infinity` or `-Infinity` is always the worst value: it is recorded as `Infinity` and the search goes on, so `Infinity` can be returned as the penalty of an infeasible point.
+* **Result** (a Promise resolving an object): `bestSolution` (`{ ps: [{ ind, value }, ...], fitness }`), `hists` (the history: the start, then one entry per loop), `stopMode` (why it stopped), `stopNl` / `stopNg` / `stopNi` (the loop count; `omlPSO`, `omlACO`, `omlSA`, `omlTA` use `stopNl`, `omlDE`, `omlRGA` use `stopNg`, `omlHS` uses `stopNi`; the five population algorithms `omlPSO`, `omlACO`, `omlDE`, `omlRGA` and `omlHS` also give the same number as `stopIteration`), `stopExecutions` (the number of fitness evaluations). Invalid input rejects with a string such as `invalid opt.random: must be a function` (see Breaking changes).
+* **Common options** (all optional): the loop limit (`Nl`; `Ng` for `omlDE` and `omlRGA`; `Ni` for `omlHS`), the population size (`Np`; `Na` for `omlACO`; `Ns` for `omlHS`), `NContiguous` (stop after that many loops without a better solution), `NRepeat` and `UseRepeat` (restart the population), `UseImmigration` (replace duplicated individuals), `NCore` (limit of `funFit` calls), `ModeOutLimit` (`'Mapping'`, `'Limit'` or `'Random'`: how an index that leaves its list is handled), `LocalSearchMethod` (`'None'`, `'Neighbor'`, `'TA'`, `'SA'`, `'OneGold'`, `'Gold'`, `'NelderMead'`; default `'NelderMead'`), the callbacks `funGetBetter(best, loopIndex)`, `funEndLoop(current, best, loopIndex)` (`omlSA`, `omlTA`, `omlPSO`, `omlACO`; `current` is the current solution for `omlSA` and `omlTA`, and the array of the whole population for `omlPSO` and `omlACO`; it is not called in the loop that stops the search), `funGenerationBefore({ params })` (the five population algorithms; it may return `{ params: { ...keys to override } }`, and the override is used in that generation only) and `funGenerationAfter({ params, childrenBestFitness })`, and the operator options of each algorithm. Not every option exists in every function; all options are listed in the documentation of each function.
 * **`opt.random`** (optional): a function that returns a number in `[0, 1)` and is called without arguments, the same contract as `Math.random` (the returned value is not checked). When it is given, **every** random value of that call, the initial population, the operators of the algorithm, immigration, restart, the local search (including the `'TA'`, `'SA'` and `'Neighbor'` local searches) and the picking by weights, is drawn only through it; `Math.random` is not called. The same problem, the same options and the same sequence of numbers from `opt.random` therefore give the same result, and `funFit` is called with the same values in the same order. To get that, `funFit` itself must be deterministic, and one generator must not be handed to several calls that run at the same time. When `opt.random` is not given (`undefined` or `null`) nothing changes: `Math.random` is used, and integers are drawn by the `randomIntRange` and `randomIntsNdpRange` functions of `wsemi` as before. A value that is given but is not a function rejects with `invalid opt.random: must be a function`. There is no `opt.seed`: write or import the pseudo random generator you prefer (the example below uses mulberry32).
 
 ```alias
@@ -140,6 +140,23 @@ test()
 ```
 `sdm`, which the local search uses, takes `opt.random` as well. The adapter factories (`_adapterACO`, `_adapterHS`, `_adapterSA`, `_adapterTA`) do not take `opt.random` and keep using `Math.random`.
 
+### Iteration limits
+The number of rounds that are really run when the limit is `N`:
+
+| Function | Option | Rounds run at most | When the limit is reached |
+|---|---|---|---|
+| `omlSA`, `omlPSO`, `omlACO` | `Nl` | `N + 1` loops (index `0` to `N`) | resolves, `stopNl` is `N` |
+| `omlDE`, `omlRGA` | `Ng` | `N + 1` generations (index `0` to `N`) | resolves, `stopNg` is `N` |
+| `omlHS` | `Ni` | `N + 1` improvisations (index `0` to `N`) | resolves, `stopNi` is `N` |
+| `omlTA` | `Nl` | `N` loops (index `0` to `N - 1`) | resolves, `stopNl` is `N` |
+| `goldenSection` | `maxIterations` | `N - 1` reductions of the interval | resolves `null` |
+| `binarySearch` | `maxIterations` | `N` checks | returns `null` |
+| `nelderMead` | `maxIterations` | `N` iterations | resolves the best point so far |
+| `limitBFGS` | `maxIterations` | `N + 2` line searches | rejects `iterator > maxIterations[N]` |
+| `cobyla` | `maxIterations` | `N` calls of `fun` | rejects `maxIterations error` |
+
+The initial solution or population of the `oml*` functions is evaluated before the first loop and is not counted. `setpBracket` has no such option; it ends when a minimum is enclosed or when `opt.min` or `opt.max` is reached, and resolves `null` when its step has grown to a value that is not finite first. Keep `opt.dxR` above `1`: with `1` or less the step does not grow, and the search may not finish when the function keeps decreasing or is constant.
+
 ### nelderMead for x1
 ```alias
 import nelderMead from 'w-optimization/src/nelderMead.mjs'
@@ -199,6 +216,8 @@ test()
 
 ### nelderMead for x1~x3
 ```alias
+import _ from 'lodash-es'
+import w from 'wsemi'
 import nelderMead from 'w-optimization/src/nelderMead.mjs'
 
 async function test() {
@@ -435,7 +454,7 @@ The input checks now use the wsemi judgement functions (`isenum`, `iseint`, `isf
 | `limitBFGS` whose gradient norm is `NaN` or `Infinity` (the fitness function returns `NaN`, or a step lands in an `Infinity` penalty region) | went on iterating with a meaningless norm | rejects `the norm of the gradient was unconverged` (a gradient whose squared components overflow, about 1e154 and above, is also unconverged) |
 | `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` with `LocalSearchMethod` `'SA'` or `'TA'` (the only functions with a `LocalSearchMethod`) when the fitness function returns `Infinity` (a penalty value) for the current best solution | the whole call rejected `invalid opt.saInitialTemperature: must be a valid number` (or `taThresholdInitial`) | works: the initial temperature (SA) or threshold (TA) of the local search is 5% of the fitness, at least 1, and is 1 when the fitness is `±Infinity` |
 
-Not changed: the value of a key that is given but invalid is still an error (never replaced by the default); the return values of the fitness function are still not checked (a `NaN` fitness is rejected later by `opt.initSolution.fitness` when the local search takes it as the start).
+Not changed: the value of a key that is given but invalid is still an error (never replaced by the default); the return values of the fitness function are still not checked. (In those versions a `NaN` fitness was rejected later by `opt.initSolution.fitness` when the local search took it as the start; see "A fitness that is not a finite number" below for the current behavior.)
 
 ### Checks through wsemi `chkValue` / `chkValues` (version after 1.0.106)
 
@@ -450,6 +469,25 @@ Single values are now checked by wsemi `chkValue`, data arrays (`params` of `nel
 | `feedback(params, fitness)` of the adapters with `params` that is an array or a boxed value whose prototype was changed to `Object.prototype` / `null` | accepted | `invalid params: must be a plain object` |
 
 Checking a very large data array takes longer than before (about 1 ms became about 14 ms for 100,000 elements).
+
+### A fitness that is not a finite number, large values, state of the adapters (version after 1.0.115)
+
+With a fixed `opt.random` (or a fixed `Math.random`), the results for a fitness function that returns finite numbers are unchanged bit for bit, except for the rows about `funGenerationBefore`, the adapters and the overflow of the pheromone below; the same holds for `+Infinity` as a penalty, except in the cases that used to stop or reject. What changes:
+
+| Call | Before | Now | What to do |
+|---|---|---|---|
+| `oml*` and `sdm` whose fitness function returns `NaN` | the `NaN` was carried on: the call could reject with `invalid opt.initSolution.fitness: ...`, return a `NaN` fitness, or (`sdm` and `LocalSearchMethod: 'Neighbor'`) never finish | the point is the worst one: its fitness is recorded as `Infinity` and the search goes on | nothing; a run with a fixed seed that met a `NaN` gives another result. If every point is `NaN`, `bestSolution.fitness` is `Infinity`: check it with `Number.isFinite` |
+| `oml*` and `sdm` whose fitness function returns `-Infinity` | taken as the best possible solution | the worst, the same as `Infinity` | return a finite number for a point that is really the best |
+| `sdm` with `sdmMode` `'OneGold'` or `'Gold'` (and the same `LocalSearchMethod`) starting from a solution whose fitness is `Infinity`, with a neighbor whose fitness is finite | rejected `ind[NaN] in not an integer` | the search goes on; an infinite slope only gives the direction | nothing |
+| the `feedback(params, fitness)` of the adapters with `-Infinity` | the best | the worst, the same as `Infinity` (`NaN` is still an invalid argument and throws `invalid fitness: must be a number or numeric string`) | return a finite number for a result that is really the best |
+| `limitBFGS` whose start already has a zero gradient, or whose fitness is `1e20` or more everywhere | `x: null`, `y: 100000000000000000000` | the start (or the best point met) and its fitness | remove a special handling of `x: null` |
+| `arrBinarySearchClosest` when the closest element is `1e20` or more away | `{ ind: null, indSorted: null, value: null, diff: 100000000000000000000 }` | the closest element | remove a special handling of `ind: null` |
+| `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` with `LocalSearchMethod: 'NelderMead'` (the default) and values that are `1e20` or more apart | the fitness function could receive `null` instead of a value of the list | always receives a value of the list (the closest one) | nothing |
+| `_adapterSA` / `_adapterTA`: `feedback` called again without a `suggest` in between | replaced the current state without comparing it, and the best so far could be lost | the reported `params` are judged by the acceptance rule like any other proposal | call `suggest` once before each `feedback` |
+| `_adapterACO` / `_adapterHS` / `_adapterSA` / `_adapterTA`: changing the `schema` after the adapter is created, or changing what `getSchema`, `getPheromones` or `getMemory` returned | changed the state inside the adapter | has no effect: the adapter keeps its own copy and returns copies | create a new adapter for a new `schema` |
+| `omlRGA`, `omlHS`, `omlPSO`, `omlACO`: `params` returned by `funGenerationBefore` | stayed in effect in the following generations | used in that generation only, as documented and as `omlDE` does | return the override in every generation in which it is wanted |
+| `omlACO` / `_adapterACO` with a fitness of about `-709` or less | the pheromone became `Infinity` and every later pick took the last value of the list | the pheromone is kept as relative weights and the search goes on; `getPheromones` then returns the relative weights | compare the values of `getPheromones` within one variable, not their size |
+| `goldenSectionLiberate` whose `opt` has accessors | the same key was read twice, and the two values could differ | each key is read once and the checked value is used everywhere | nothing |
 
 ## Documentation
 To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-optimization/global.html).

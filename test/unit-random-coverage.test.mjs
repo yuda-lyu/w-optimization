@@ -19,7 +19,7 @@ function stripComments(c) {
 }
 
 let publics = ['omlSA', 'omlTA', 'omlDE', 'omlRGA', 'omlHS', 'omlPSO', 'omlACO', 'sdm']
-let helpers = ['_genSolution', '_randPickNeighbor', '_modifyParameter', '_pickByWeights', '_localSearch', '_defSolution', '_isSameSolution', '_dynamicValue', '_discreteValue', '_validateDps', '_optDecl', '_checkParam']
+let helpers = ['_genSolution', '_randPickNeighbor', '_modifyParameter', '_pickByWeights', '_localSearch', '_defSolution', '_isSameSolution', '_dynamicValue', '_discreteValue', '_validateDps', '_optDecl', '_checkParam', '_penalizeFitness', '_pheromone']
 
 
 describe('R-RANDOM site coverage', function() {

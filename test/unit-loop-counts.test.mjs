@@ -1,0 +1,153 @@
+import assert from 'assert/strict'
+import limitBFGS from '../src/limitBFGS.mjs'
+import nelderMead from '../src/nelderMead.mjs'
+import cobyla from '../src/cobyla.mjs'
+import goldenSection from '../src/goldenSection.mjs'
+import binarySearch from '../src/binarySearch.mjs'
+import omlSA from '../src/omlSA.mjs'
+import omlTA from '../src/omlTA.mjs'
+import omlDE from '../src/omlDE.mjs'
+import omlRGA from '../src/omlRGA.mjs'
+import omlHS from '../src/omlHS.mjs'
+import omlPSO from '../src/omlPSO.mjs'
+import omlACO from '../src/omlACO.mjs'
+import { mulberry32, makeDps } from './tools/randomKit.mjs'
+
+
+//各函數之迭代上限與實際執行之輪數(規則帳本 R-LOOP-01; 數字與 JSDoc、README 所寫者相同)
+
+
+let common = { NContiguous: 1000, UseRepeat: false, UseImmigration: false, LocalSearchMethod: 'None' }
+
+//[名稱, 函數, 上限之鍵, 其他選項, 上限為 N 時之輪數, 停止序號之鍵, 上限為 N 時之停止序號, 有無 funEndLoop]
+let table = [
+    ['omlSA', omlSA, 'Nl', { NContiguous: 1000 }, (N) => N + 1, 'stopNl', true],
+    ['omlTA', omlTA, 'Nl', { NContiguous: 1000 }, (N) => N, 'stopNl', true],
+    ['omlDE', omlDE, 'Ng', { ...common, Np: 6 }, (N) => N + 1, 'stopNg', false],
+    ['omlRGA', omlRGA, 'Ng', { ...common, Np: 6 }, (N) => N + 1, 'stopNg', false],
+    ['omlHS', omlHS, 'Ni', { ...common, Ns: 6 }, (N) => N + 1, 'stopNi', false],
+    ['omlPSO', omlPSO, 'Nl', { ...common, Np: 6 }, (N) => N + 1, 'stopNl', true],
+    ['omlACO', omlACO, 'Nl', { ...common, Na: 6 }, (N) => N + 1, 'stopNl', true],
+]
+
+
+for (let [name, fn, key, opt, rounds, stopKey, hasEnd] of table) {
+
+    describe(`${name}: rounds run for opt.${key}`, function() {
+
+        for (let N of [1, 4]) {
+
+            //spec(JSDoc): 輪數、停止序號、各回呼之次數; hists 另含初始解一筆
+            it(`opt.${key} = ${N}: ${rounds(N)} rounds, ${stopKey} = ${N}`, async function() {
+                let end = []
+                let before = 0
+                let after = 0
+                let r = await fn(makeDps([9, 7]), () => 5, {
+                    ...opt,
+                    [key]: N,
+                    random: mulberry32(1),
+                    funEndLoop: (s, best, i) => {
+                        end.push([Array.isArray(s), best.fitness, i])
+                    },
+                    funGenerationBefore: () => {
+                        before++
+                    },
+                    funGenerationAfter: () => {
+                        after++
+                    },
+                })
+                assert.equal(r.hists.length - 1, rounds(N))
+                assert.equal(r[stopKey], N)
+                assert.equal(r.stopMode, `stop by ${key}[${N}]`)
+
+                //演化類另有 stopIteration 與每代之前後回呼
+                if (stopKey in r && name !== 'omlSA' && name !== 'omlTA') {
+                    assert.equal(r.stopIteration, N)
+                    assert.equal(before, rounds(N))
+                    assert.equal(after, rounds(N))
+                }
+
+                //funEndLoop: 停止之那一輪不呼叫(omlTA 於下一輪之開頭才停, 故各輪皆呼叫); 首引數於粒子群與蟻群為整個族群之陣列, 於 SA 與 TA 為現解
+                if (hasEnd) {
+                    let n = N
+                    assert.deepEqual(end, Array.from({ length: n }, (_, i) => [name === 'omlPSO' || name === 'omlACO', 5, i]))
+                }
+                else {
+                    assert.deepEqual(end, [])
+                }
+            })
+        }
+
+    })
+
+}
+
+
+describe('rounds run for opt.maxIterations', function() {
+
+    //spec(JSDoc): goldenSection 至多縮減區間 maxIterations - 1 次, 屆時仍未收斂即回 null; 縮減前固定評估 4 點
+    it('goldenSection: at most maxIterations - 1 reductions, null when the limit is reached', async function() {
+        for (let m of [1, 2, 10]) {
+            let n = 0
+            assert.equal(await goldenSection((x) => {
+                n++
+                return (x - 3) ** 2
+            }, -10, 10, { maxIterations: m }), null)
+            assert.equal(n, 4 + m - 1)
+        }
+        //收斂於上限之前者回結果
+        assert.equal((await goldenSection((x) => (x - 3) ** 2, -10, 10)).count, 49)
+    })
+
+    //spec(JSDoc): binarySearch 至多檢查 maxIterations 輪, 其後回 null
+    it('binarySearch: at most maxIterations checks, then null', function() {
+        //逐次遞減之適應值使中點恆為三點之最小者, 區間持續縮減; 固定評估 3 點, 每輪另評估 2 點
+        let calls = (m) => {
+            let n = 0
+            let r = binarySearch(() => -(++n), -10, 17, { maxIterations: m })
+            return { r, n }
+        }
+        assert.deepEqual(calls(1), { r: null, n: 5 })
+        assert.deepEqual(calls(3), { r: null, n: 9 })
+        assert.deepEqual(binarySearch((x) => x, 0, 9, { maxIterations: 1 }), { y: 0, x: 0 })
+    })
+
+    //spec(JSDoc): limitBFGS 至多做 maxIterations + 2 次方向搜尋, 其後 reject. 一維時每次梯度計算依序評估 x + delta 與 x, 以相鄰兩次之差恰為 delta 計數; 起點另有一次
+    it('limitBFGS: up to maxIterations + 2 line searches, then rejects', async function() {
+        let delta = 1 / 1024
+        for (let m of [1, 3, 6]) {
+            let xs = []
+            await assert.rejects(() => limitBFGS((p) => {
+                xs.push(p[0])
+                return (p[0] - 0.3) ** 2
+            }, [5], { maxIterations: m, delta }).catch((err) => {
+                throw new Error(String(err))
+            }), new RegExp(`iterator > maxIterations\\[${m}\\]`))
+            let grads = xs.filter((x, i) => i + 1 < xs.length && Math.abs(x - xs[i + 1] - delta) < 1e-12).length
+            assert.equal(grads - 1, m + 2, `maxIterations ${m}`)
+        }
+    })
+
+    //spec(JSDoc): nelderMead 至多 maxIterations 輪, 達上限時回當時之最佳點, 不 reject
+    it('nelderMead: resolves with the best point so far when the limit is reached', async function() {
+        let f = (p) => (p[0] - 3) ** 2
+        let a = await nelderMead(f, [100], { maxIterations: 1 })
+        let b = await nelderMead(f, [100], { maxIterations: 2 })
+        assert.ok(a.count < b.count && b.y <= a.y && a.y < f([100]), JSON.stringify([a, b]))
+    })
+
+    //spec(JSDoc): cobyla 之 maxIterations 為評估次數之上限, 達到即 reject
+    it('cobyla: maxIterations is the number of evaluations, then rejects', async function() {
+        for (let m of [1, 7]) {
+            let n = 0
+            await assert.rejects(() => cobyla((p) => {
+                n++
+                return (p[0] - 3) ** 2
+            }, [100], { maxIterations: m }).catch((err) => {
+                throw new Error(String(err))
+            }), /maxIterations error/)
+            assert.equal(n, m)
+        }
+    })
+
+})

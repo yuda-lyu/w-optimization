@@ -22,12 +22,12 @@ function sortOrder(a, b) {
  *
  * Rela: {@link https://www.zhangzk.net/docs/publications/thesis.pdf 张在坤/无导数优化方法的研究}
  *
- * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/nelderMead.test.js Github}
+ * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.nelderMead.test.mjs Github}
  * @memberOf w-optimization
  * @param {Function} fun 輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標。種類：函數，必給
  * @param {Array} params 輸入初始變數組，若適應函數fun需輸入3參數，則就需輸入[a,b,c]陣列作為初始值。種類：資料陣列，必給，非空陣列，元素為有效數字：數字或數字字串(轉換後使用)，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效，訊息帶元素索引；不改寫呼叫端之陣列
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
- * @param {Number|String} [opt.maxIterations] 輸入最大迭代次數，若無則預設為變數組長度*200。種類：有效數字，正整數
+ * @param {Number|String} [opt.maxIterations] 輸入最大迭代次數，若無則預設為變數組長度*200，至多執行該輪數，達到而仍未收斂時resolve當時之最佳點。種類：有效數字，正整數
  * @param {Number|String} [opt.nonZeroDelta=1.05] 輸入初始單純形各非零變數之放大倍率，預設1.05。種類：有效數字
  * @param {Number|String} [opt.delta=0.001] 輸入步長(初始單純形中零值變數之位移)，預設0.001。種類：有效數字，正數
  * @param {Number|String} [opt.minErrorDelta=1e-6] 輸入最小誤差步長，預設1e-6。種類：有效數字，正數
@@ -36,8 +36,10 @@ function sortOrder(a, b) {
  * @param {Number|String} [opt.chi=2] 輸入上輪第2節點權重，預設2。種類：有效數字
  * @param {Number|String} [opt.psi=-0.5] 輸入下輪第1節點權重，預設-0.5。種類：有效數字
  * @param {Number|String} [opt.sigma=0.5] 輸入下輪第2節點權重，預設0.5。種類：有效數字
- * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
+ * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  * @example
+ * import _ from 'lodash-es'
+ * import w from 'wsemi'
  *
  * async function test1() {
  *

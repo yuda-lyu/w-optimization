@@ -1261,15 +1261,15 @@ async function cobylaCore(calcfc, n, m, x, rhobeg, rhoend, iprint, maxfun) {
  *
  * Rela: {@link https://www.zhangzk.net/docs/publications/thesis.pdf 张在坤/无导数优化方法的研究}
  *
- * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/nelderMead.test.js Github}
+ * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.cobyla.test.mjs Github}
  * @memberOf w-optimization
  * @param {Function} fun 輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標。種類：函數，必給
  * @param {Array} params 輸入初始變數組，若適應函數fun需輸入3參數，則就需輸入[a,b,c]陣列作為初始值。種類：資料陣列，必給，非空陣列，元素為有效數字：數字或數字字串(轉換後使用)，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效，訊息帶元素索引；不改寫呼叫端之陣列
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
- * @param {Number|String} [opt.maxIterations] 輸入最大迭代次數，若無則預設為變數組長度*2000。種類：有效數字，正整數
+ * @param {Number|String} [opt.maxIterations] 輸入適應函數執行次數之上限，若無則預設為變數組長度*2000，達到而仍未收斂時reject字串`maxIterations error`。種類：有效數字，正整數
  * @param {Number|String} [opt.rhobeg=10] 輸入初始單純形尺寸，預設10。種類：有效數字，正數
  * @param {Number|String} [opt.rhoend=1e-5] 輸入最終單純形尺寸(收斂門檻)，預設1e-5。種類：有效數字，正數
- * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
+ * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  * @example
  *
  * async function test() {
@@ -1280,13 +1280,13 @@ async function cobylaCore(calcfc, n, m, x, rhobeg, rhoend, iprint, maxfun) {
  *     }
  *
  *     console.log(await cobyla(fun, [0]))
- *     // => { count: 78, y: -1, x: [ -90.0000000000001 ] }
+ *     // => { count: 32, y: -1, x: [ -90 ] }
  *
- *     console.log(await cobyla(fun, [87]))
- *     // => { count: 58, y: -1, x: [ -90.00000057220495 ] }
+ *     console.log(await cobyla(fun, [87], { rhobeg: 5 })) //rhobeg需給小否則會求得較遠之270
+ *     // => { count: 66, y: -0.9999999999999911, x: [ -90.00000762939453 ] }
  *
  *     console.log(await cobyla(fun, [90]))
- *     // => { count: 58, y: -1, x: [ 270 ] }
+ *     // => { count: 40, y: -1, x: [ 270 ] }
  *
  * }
  *

@@ -12,6 +12,17 @@ function _pickByWeights(weights, rnd) {
         }
     }
 
+    //總和溢位(或含無限大)時累進比對恆不成立而落到最後一個, 改以最大權重正規化後再挑; 最大權重為無限大者, 只在無限大者之間挑
+    if (total === Infinity) {
+        let wMax = 0
+        for (let w of weights) {
+            if (w > wMax) {
+                wMax = w
+            }
+        }
+        return _pickByWeights(weights.map((w) => (wMax === Infinity) ? Number(w === Infinity) : w / wMax), rnd)
+    }
+
     //全為非正權重之silent fallback(f90是回-1錯誤訊號, JS取silent較不會中斷演化)
     if (total <= 0) {
         return Math.min(Math.floor(rnd * weights.length), weights.length - 1)

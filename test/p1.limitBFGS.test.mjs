@@ -18,8 +18,8 @@ describe('limitBFGS', function() {
     let rt2 = { count: 98, y: -1, x: [-89.99999967036541] }
 
     // console.log(await limitBFGS(fun, [90]))
-    // => { count: 2, y: 100000000000000000000, x: null }
-    let rt3 = { count: 2, y: 100000000000000000000, x: null }
+    // => { count: 2, y: 1, x: [ 90 ] }
+    let rt3 = { count: 2, y: 1, x: [90] }
 
     it(`should return ${JSON.stringify(rt1)} when input fun, [0]`, async function() {
         let rr = await limitBFGS(fun, [0])

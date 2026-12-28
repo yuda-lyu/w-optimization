@@ -41,7 +41,7 @@ xL = c.vs[1]   //檢測之值即使用之值
 | `kInitSolution` | O1 | `{ ps: 非空陣列, fitness: kFit }` | `fitness` 轉換 | `opt.initSolution` |
 | `kSchema` | A2 | 非空陣列,元素 `{ name: S1 且不重複, values: 非空陣列 }` | 無 | adapter 之 `schema` |
 
-**`kFit` 為本套件之特例(決策,見 `sgud/exp/experience.md` 與修正報告)**:適應函數值是**目標函數之輸出**而非一般輸入參數,使用者常以 `Infinity` 作為不可行點之懲罰值,且 `_localSearch` 會把含此值之現解傳給 sdm/omlSA/omlTA 作 `initSolution`;若依 N2 收嚴,最佳化中途會以 `invalid opt.initSolution...` 失敗.故 `kFit` 收 `±Infinity`,其餘(NaN、標記字串、null、布林、BigInt 等)一律無效.
+**`kFit` 為本套件之特例(決策,見 `sgud/exp/experience.md` 與修正報告)**:適應函數值是**目標函數之輸出**而非一般輸入參數,使用者常以 `Infinity` 作為不可行點之懲罰值,且 `_localSearch` 會把含此值之現解傳給 sdm/omlSA/omlTA 作 `initSolution`;若依 N2 收嚴,最佳化中途會以 `invalid opt.initSolution...` 失敗.故 `kFit` 收 `±Infinity`,其餘(標記字串、null、布林、BigInt 等)一律無效.收下之 `±Infinity` 其後依 R-FIT-01 一律視為最差(`rulebook_search.md`);adapter `feedback` 之 `fitness` 與 `initSolution.fitness` 直接給 `NaN` 者仍為無效輸入.
 
 ## 規則
 
@@ -60,6 +60,7 @@ xL = c.vs[1]   //檢測之值即使用之值
 | R-PARAM-11 | opt 本身非一般物件:宣告嚴格鍵(`random`)之函數拒收 `invalid opt: must be a readable object`,其餘函數視為未給取預設;嚴格鍵給了而非函數即拒收,不改用預設 | V4、§11 |
 | R-PARAM-12 | 判定經 wsemi,不另寫等價實作:`_checkParam.mjs` 之單一值經 `chkValue`、資料陣列經 `chkValues`、opt 讀鍵經 `getOptReader`;`toNum`(`kNumOr`、`kFit`)為 `isenum` 後取 `Number(v)`;`_validateDps.mjs` 之 `dps[i].n` 為 `iseint`、一般物件為 `isPlainObj`;梯度範數(`limitBFGS`)為 `isenum`,NaN、Infinity 視為未收斂;`_checkParam.mjs` 不得再出現自寫種類判定(數字正規式、`Number.isSafeInteger`、`typeof … 'function'`/`'boolean'`/`'string'`、`Array.isArray`、`isPlainObj`/`iseint`/`isestr`)與 `opt[key]` 直接讀取(靜態守門 `test/unit-param-wsemi.test.mjs`) | K4、K6、V4、V11、§7 |
 | R-PARAM-13 | 由適應函數輸出(現解之 fitness)推得之下層選項(局部搜尋 `SA` 之 `saInitialTemperature`、`TA` 之 `taThresholdInitial`)須先判定有效:fitness 為有效數字(`isenum`)取 `max(fitness × 0.05, 1)`,為 ±Infinity(不可行點之懲罰值,`kFit` 允許)、NaN 或非數字取中性預設 1,不得把 Infinity 交給下層(否則整次最佳化 reject);站點 2 處,皆經 `src/_localSearch.mjs` 之 `_fitnessScale` | dspec §3.2〈領域特例由套件宣告〉 |
+| R-PARAM-14 | 轉傳下層函數者為已檢測之值(`chkParams` 回傳之 `c.o`),不轉傳使用端之原始 `opt`,使每鍵只讀一次、檢測之值即各層使用之值;站點 2 處,皆在 `goldenSectionLiberate`(轉給 `setpBracket`、`goldenSection`;`test/unit-opt-once.test.mjs`) | V11、V8 |
 
 ## 盤點指令(可重跑)
 
@@ -77,6 +78,8 @@ git grep -n -E "reNumStr|Number\.isSafeInteger|opt\[key\]" -- src/_checkParam.mj
 git grep -n -E "wsemi/src/(chkValue|chkValues|isenum|iseint|isPlainObj|getOptReader)\.mjs" -- src
 # R-PARAM-13 局部搜尋之下層選項經 _fitnessScale(預期: 呼叫 2 處, 裸 Math.max(currentBest.fitness 0 處)
 git grep -n -E "_fitnessScale\(|Math\.max\(currentBest\.fitness" -- src/_localSearch.mjs
+# R-PARAM-14 轉傳已檢測之值(預期: 2 處, 引數皆為 optChecked)
+git grep -n -E "await (setpBracket|goldenSection)\(" -- src | grep -v " \* "
 # 測試(全套, 鎖由 quiet-run 取得)
 npm test
 # 僅參數檢測
@@ -91,7 +94,7 @@ node node_modules/mocha/bin/mocha.js --no-parallel test/unit-param-*.test.mjs --
 
 ### 已知不修(有理由)
 
-1. **回呼之回傳值不檢**:`funFit`/`fun` 之回傳值(目標函數輸出)與 `funGenerationBefore` 回傳之 `{ params }` 覆寫值非入口參數(規格 §1 入口之定義),不檢.後續若要檢,須另定「適應函數值」之失敗處置(中途 reject 或換懲罰值).
+1. **回呼之回傳值不檢種類**:`funFit`/`fun` 之回傳值(目標函數輸出)與 `funGenerationBefore` 回傳之 `{ params }` 覆寫值非入口參數(規格 §1 入口之定義),不檢.`funFit` 回 `NaN`、`±Infinity` 者視為最差而繼續(R-FIT-01,`rulebook_search.md`);回非數字(`undefined`、`null`、物件)者仍不檢.
 2. **`dps[i].values` 之元素為任意值**:設計變數可用值由 `funFit` 自行解讀(可為數字、字串、列舉),不檢;`initSolution.ps` 之元素為本套件內部結構,不逐一檢.
 3. **係數類 opt 只收 N2,未加範圍**:`saAlpha`、`deF`、`psoC1`、`hsHMCR`、`acoAlpha`、`rgaMutationRate` 等(語意上多為 [0,1] 或正數)現行演算法未強制範圍,收嚴恐拒絕既有可用設定;日後依演算法定範圍時改宣告表即可.
 4. **`binarySearch` 之 `opt.delta`**:讀入後原演算法即未使用(原碼死變數),僅檢測、不使用;屬未完成之預期功能(JSDoc 載有),保留.

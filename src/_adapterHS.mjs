@@ -2,8 +2,9 @@ import sortBy from 'lodash-es/sortBy.js'
 import randomIntRange from 'wsemi/src/randomIntRange.mjs'
 import { kNum, kPint, kEnum, kObj, kFit, chkParams } from './_checkParam.mjs'
 import { kModeOutLimit } from './_optDecl.mjs'
-import { kSchema } from './_validateDps.mjs'
+import { kSchema, _copySchema } from './_validateDps.mjs'
 import _modifyParameter from './_modifyParameter.mjs'
+import _penalizeFitness from './_penalizeFitness.mjs'
 
 
 //_adapterHS, Harmony Search meta-optimizer 工廠
@@ -51,6 +52,7 @@ function _adapterHS(schema, opt = {}) {
     if (c.err !== '') {
         throw new Error(c.err)
     }
+    schema = c.vs[0]
     let { Ns, hsHMCR, hsPAR, hsHMC, hsPA, ModeOutLimit } = c.o
 
     //Ns 最低需求檢查(對齊 omlHS)
@@ -268,7 +270,7 @@ function _adapterHS(schema, opt = {}) {
             if (cf.err !== '') {
                 throw new Error(cf.err)
             }
-            fitness = cf.vs[1]
+            fitness = _penalizeFitness(cf.vs[1])
 
             let inputInd = (proposedInd !== null) ? proposedInd : paramsToInd(params)
 
@@ -292,8 +294,8 @@ function _adapterHS(schema, opt = {}) {
             proposedInd = null
         },
 
-        getMemory: () => memory,
-        getSchema: () => schema,
+        getMemory: () => memory.map((m) => ({ ind: [...m.ind], fitness: m.fitness })),
+        getSchema: () => _copySchema(schema),
     }
 }
 

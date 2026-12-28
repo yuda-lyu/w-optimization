@@ -77,6 +77,12 @@ function _validateInitSolution(v, name = 'opt.initSolution') {
 }
 
 
+//_copySchema, 複製 schema 至 values 陣列一層, 候選值本身為任意值, 維持同一參考
+function _copySchema(schema) {
+    return schema.map((s) => ({ ...s, values: [...s.values] }))
+}
+
+
 //_validateSchema, 檢測 adapter 之 schema(要調適之超參數清單), 回傳 { ok, v, msg }
 //schema = [{ name, values }, ...]
 //  schema            非空陣列, 各元素為一般物件
@@ -111,7 +117,8 @@ function _validateSchema(v, name = 'schema') {
 
     }
 
-    return { ok: true, v, msg: '' }
+    //回傳複本, 其後呼叫端改動原陣列不影響adapter
+    return { ok: true, v: _copySchema(v), msg: '' }
 }
 
 
@@ -123,5 +130,6 @@ const kSchema = kCustom(_validateSchema)
 export {
     kDps,
     kInitSolution,
-    kSchema
+    kSchema,
+    _copySchema
 }

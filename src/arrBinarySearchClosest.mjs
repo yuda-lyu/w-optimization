@@ -7,7 +7,7 @@ import { kNum, kBol, kNumArrN1, chkParams } from './_checkParam.mjs'
 /**
  * 陣列二分搜尋法，求最接近值
  *
- * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/arrBinarySearchClosest.test.js Github}
+ * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.arrBinarySearchClosest.test.mjs Github}
  * @memberOf w-optimization
  * @param {Array} arr 輸入數據陣列，元素為數字或數字字串。種類：資料陣列，必給，元素為廣義數字：數字與數字字串(轉換後使用)參與搜尋，非數字字串(如'-'、'NP'、'')為標記字串，原樣保留於原位置、不參與搜尋、不算錯，null、布林、NaN、Infinity、BigInt、物件等其餘元素為無效，訊息帶元素索引；空陣列或無數字元素時回傳null
  * @param {Number|String} x 輸入尋找數字或數字字串。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效
@@ -65,7 +65,7 @@ function arrBinarySearchClosest(arr, x, opt = {}) {
         ind: null,
         indSorted: null,
         value: null,
-        diff: 1e20,
+        diff: Infinity,
     }
     let iStart = 0
     let iEnd = size(arr) - 1
@@ -88,7 +88,7 @@ function arrBinarySearchClosest(arr, x, opt = {}) {
 
         //update
         let diff = Math.abs(x - arr[iMid].v)
-        if (r.diff > diff) {
+        if (r.diff > diff || r.ind === null) { //差值溢位為Infinity時, 尚未取得者亦取用
             // console.log('update r.diff > diff', r.diff, diff, 'value', arr[iMid].v)
             r = {
                 ind: arr[iMid].k,

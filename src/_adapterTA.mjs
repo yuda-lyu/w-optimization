@@ -1,8 +1,9 @@
 import randomIntRange from 'wsemi/src/randomIntRange.mjs'
 import { kNum, kObj, kFit, chkParams } from './_checkParam.mjs'
 import { kModeOutLimit } from './_optDecl.mjs'
-import { kSchema } from './_validateDps.mjs'
+import { kSchema, _copySchema } from './_validateDps.mjs'
 import _modifyParameter from './_modifyParameter.mjs'
+import _penalizeFitness from './_penalizeFitness.mjs'
 
 
 //_adapterTA, Threshold Accepting meta-optimizer 工廠
@@ -51,6 +52,7 @@ function _adapterTA(schema, opt = {}) {
     if (c.err !== '') {
         throw new Error(c.err)
     }
+    schema = c.vs[0]
     let { taThresholdInitial, taThresholdRatio, ModeOutLimit } = c.o
 
     //Nd = schema 維度數
@@ -74,6 +76,11 @@ function _adapterTA(schema, opt = {}) {
         return params
     }
 
+    //paramsToInd: params 物件 → ind 向量, 不屬候選值者為 -1
+    let paramsToInd = (params) => {
+        return schema.map((s) => s.values.indexOf(params[s.name]))
+    }
+
     //pickNeighbor: 從 current.ind 隨機選一個變數 ±1
     let pickNeighbor = () => {
         let ind = [...current.ind]
@@ -90,7 +97,7 @@ function _adapterTA(schema, opt = {}) {
         //suggest: 第 1 次 yield current; 之後 yield current 之鄰點
         suggest() {
             if (current.fitness === null) {
-                proposed = null
+                proposed = current.ind
                 return indToParams(current.ind)
             }
             proposed = pickNeighbor()
@@ -105,12 +112,19 @@ function _adapterTA(schema, opt = {}) {
             if (cf.err !== '') {
                 throw new Error(cf.err)
             }
-            fitness = cf.vs[1]
+            fitness = _penalizeFitness(cf.vs[1])
 
-            if (proposed === null) {
-                //第 1 次: 設 current.fitness
-                current.fitness = fitness
-                bestEver = { ind: [...current.ind], fitness }
+            //沒有待回饋之提案(未經 suggest 或重複 feedback)時, 由 params 反推其指標, 同 _adapterHS; 對應不到候選值者不更新狀態
+            let ind = proposed !== null ? proposed : paramsToInd(params)
+            proposed = null
+            if (ind.indexOf(-1) >= 0) {
+                return
+            }
+
+            if (current.fitness === null) {
+                //第 1 次: 設 current
+                current = { ind, fitness }
+                bestEver = { ind: [...ind], fitness }
                 return
             }
 
@@ -118,7 +132,7 @@ function _adapterTA(schema, opt = {}) {
             let delta = fitness - current.fitness
             if (delta < currentThreshold) {
                 //接受(改善 delta<0 必接受; 惡化 delta<threshold 才接受)
-                current = { ind: proposed, fitness }
+                current = { ind, fitness }
             }
             //else: 拒絕, current 保持
 
@@ -129,14 +143,12 @@ function _adapterTA(schema, opt = {}) {
             if (bestEver.fitness > current.fitness) {
                 bestEver = { ind: [...current.ind], fitness: current.fitness }
             }
-
-            proposed = null
         },
 
         getCurrent: () => ({ ind: [...current.ind], fitness: current.fitness }),
         getBestEver: () => bestEver ? { ind: [...bestEver.ind], fitness: bestEver.fitness } : null,
         getThreshold: () => currentThreshold,
-        getSchema: () => schema,
+        getSchema: () => _copySchema(schema),
     }
 }
 

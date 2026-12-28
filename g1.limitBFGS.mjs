@@ -14,7 +14,7 @@ async function test() {
     // => { count: 98, y: -1, x: [ -89.99999967036541 ] }
 
     console.log(await limitBFGS(fun, [90]))
-    // => { count: 2, y: 100000000000000000000, x: null }
+    // => { count: 2, y: 1, x: [ 90 ] }
 
 }
 
