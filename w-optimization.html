@@ -178,7 +178,7 @@
     
     <dt class="tag-description">Description:</dt>
     <dd class="tag-description"><ul class="dummy"><li><p>陣列二分搜尋法</p>
-<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/arrBinarySearch.test.js">Github</a></p></li></ul></dd>
+<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.arrBinarySearch.test.mjs">Github</a></p></li></ul></dd>
     
 
     
@@ -507,7 +507,7 @@
     
     <dt class="tag-description">Description:</dt>
     <dd class="tag-description"><ul class="dummy"><li><p>陣列二分搜尋法，求最接近值</p>
-<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/arrBinarySearchClosest.test.js">Github</a></p></li></ul></dd>
+<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.arrBinarySearchClosest.test.mjs">Github</a></p></li></ul></dd>
     
 
     
@@ -836,7 +836,7 @@
     
     <dt class="tag-description">Description:</dt>
     <dd class="tag-description"><ul class="dummy"><li><p>二分搜尋法</p>
-<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/binarySearch.test.js">Github</a></p></li></ul></dd>
+<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.binarySearch.test.mjs">Github</a></p></li></ul></dd>
     
 
     
@@ -1179,7 +1179,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入最大搜尋次數，預設100。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大搜尋次數，預設100，至多檢查該輪數。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -1212,7 +1212,7 @@
 
         
 <div class="param-desc">
-    <p>回傳求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時同步throw Error，訊息格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳求解後結果物件，含鍵值x,y，x為求解後變數值，y為最優適應函數值；達opt.maxIterations而仍未求得時回傳null；輸入無效時同步throw Error，訊息格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -1252,7 +1252,7 @@
     <dd class="tag-description"><ul class="dummy"><li><p>Michael J. D. Powell之Cobyla求解器</p>
 <p>Fork: <a href="https://github.com/smee/cobyla2/blob/master/Cobyla.js">Cobyla.js</a></p>
 <p>Rela: <a href="https://www.zhangzk.net/docs/publications/thesis.pdf">张在坤/无导数优化方法的研究</a></p>
-<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/nelderMead.test.js">Github</a></p></li></ul></dd>
+<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.cobyla.test.mjs">Github</a></p></li></ul></dd>
     
 
     
@@ -1313,13 +1313,13 @@
     }
 
     console.log(await cobyla(fun, [0]))
-    // => { count: 78, y: -1, x: [ -90.0000000000001 ] }
+    // => { count: 32, y: -1, x: [ -90 ] }
 
-    console.log(await cobyla(fun, [87]))
-    // => { count: 58, y: -1, x: [ -90.00000057220495 ] }
+    console.log(await cobyla(fun, [87], { rhobeg: 5 })) //rhobeg需給小否則會求得較遠之270
+    // => { count: 66, y: -0.9999999999999911, x: [ -90.00000762939453 ] }
 
     console.log(await cobyla(fun, [90]))
-    // => { count: 58, y: -1, x: [ 270 ] }
+    // => { count: 40, y: -1, x: [ 270 ] }
 
 }
 
@@ -1529,7 +1529,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入最大迭代次數，若無則預設為變數組長度*2000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入適應函數執行次數之上限，若無則預設為變數組長度*2000，達到而仍未收斂時reject字串<code>maxIterations error</code>。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -1648,7 +1648,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -1687,7 +1687,7 @@ test()
     <dt class="tag-description">Description:</dt>
     <dd class="tag-description"><ul class="dummy"><li><p>黃金比例搜尋法(1維)，求解最小值所在</p>
 <p>Fork: <a href="https://github.com/scijs/minimize-golden-section-1d/blob/master/src/golden-section-minimize.js">golden-section-minimize.js</a></p>
-<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/goldenSection.test.js">Github</a></p></li></ul></dd>
+<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.goldenSection.test.mjs">Github</a></p></li></ul></dd>
     
 
     
@@ -2045,7 +2045,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入最大迭代次數，預設100。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大迭代次數，預設100，實際至多縮減區間maxIterations-1次。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -2078,7 +2078,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值；達opt.maxIterations而仍未收斂，或適應函數回傳非數字時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -2117,7 +2117,7 @@ test()
     <dt class="tag-description">Description:</dt>
     <dd class="tag-description"><ul class="dummy"><li><p>黃金比例搜尋法(1維)，求解最小值所在</p>
 <p>Fork: <a href="https://github.com/scijs/minimize-golden-section-1d/blob/master/index.js">minimize-golden-section-1d.js</a></p>
-<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/goldenSectionLiberate.test.js">Github</a></p></li></ul></dd>
+<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.goldenSectionLiberate.test.mjs">Github</a></p></li></ul></dd>
     
 
     
@@ -2604,7 +2604,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入最大迭代次數，預設100。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大迭代次數，預設100，實際至多縮減區間maxIterations-1次。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -2637,7 +2637,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -2677,13 +2677,13 @@ test()
     <dd class="tag-description"><ul class="dummy"><li><p>L-BFGS法</p>
 <p>Doc: <a href="https://www.hankcs.com/ml/l-bfgs.html">理解L-BFGS算法</a>
 Fork: <a href="https://github.com/yanceyou/bfgs-algorithm/blob/master/lib/BFGSAlgorithm.js">BFGSAlgorithm.js</a></p>
-<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/limitBFGS.test.js">Github</a></p></li></ul></dd>
+<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.limitBFGS.test.mjs">Github</a></p></li></ul></dd>
     
 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="limitBFGS.mjs.html">limitBFGS.mjs</a>, <a href="limitBFGS.mjs.html#line103">line 103</a>
+        <a href="limitBFGS.mjs.html">limitBFGS.mjs</a>, <a href="limitBFGS.mjs.html#line106">line 106</a>
     </li></ul></dd>
     
 
@@ -2738,13 +2738,13 @@ Fork: <a href="https://github.com/yanceyou/bfgs-algorithm/blob/master/lib/BFGSAl
     }
 
     console.log(await limitBFGS(fun, [0]))
-    // => { count: 85, y: -1, x: [ -90.00000038876749 ] }
+    // => { count: 85, y: -1, x: [ -90.00000038876705 ] }
 
     console.log(await limitBFGS(fun, [87]))
-    // => { count: 98, y: -1, x: [ -90.00000021058614 ] }
+    // => { count: 98, y: -1, x: [ -89.99999967036541 ] }
 
     console.log(await limitBFGS(fun, [90]))
-    // => { count: 2, y: 100000000000000000000, x: null }
+    // => { count: 2, y: 1, x: [ 90 ] }
 
 }
 
@@ -2956,7 +2956,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入最大迭代次數，預設200。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大迭代次數，預設200，實際至多執行maxIterations+2次方向搜尋，其後仍未收斂時reject字串<code>iterator &gt; maxIterations[&lt;maxIterations&gt;]</code>。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -3075,7 +3075,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或一步落入Infinity之懲罰區)時reject字串<code>the norm of the gradient was unconverged</code></p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；起點之梯度範數已小於opt.minTolerance時(含起點恰為極大值或鞍點)視為已收斂，x即為起點；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或一步落入Infinity之懲罰區)時reject字串<code>the norm of the gradient was unconverged</code></p>
 </div>
 
 
@@ -3115,13 +3115,13 @@ test()
     <dd class="tag-description"><ul class="dummy"><li><p>下山單純形法</p>
 <p>Fork: <a href="https://github.com/benfred/fmin/blob/master/src/nelderMead.js">nelderMead.js</a></p>
 <p>Rela: <a href="https://www.zhangzk.net/docs/publications/thesis.pdf">张在坤/无导数优化方法的研究</a></p>
-<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/nelderMead.test.js">Github</a></p></li></ul></dd>
+<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.nelderMead.test.mjs">Github</a></p></li></ul></dd>
     
 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="nelderMead.mjs.html">nelderMead.mjs</a>, <a href="nelderMead.mjs.html#line238">line 238</a>
+        <a href="nelderMead.mjs.html">nelderMead.mjs</a>, <a href="nelderMead.mjs.html#line240">line 240</a>
     </li></ul></dd>
     
 
@@ -3168,7 +3168,10 @@ test()
 
     <h5 class="h5-examples">Example</h5>
     
-    <pre class="prettyprint"><code>async function test1() {
+    <pre class="prettyprint"><code>import _ from 'lodash-es'
+import w from 'wsemi'
+
+async function test1() {
 
     async function fun(params) {
         let x = params[0] / 180 * Math.PI
@@ -3564,7 +3567,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大迭代次數，若無則預設為變數組長度*200。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大迭代次數，若無則預設為變數組長度*200，至多執行該輪數，達到而仍未收斂時resolve當時之最佳點。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -3941,7 +3944,7 @@ test3()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值x,y，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -3985,7 +3988,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlACO.mjs.html">omlACO.mjs</a>, <a href="omlACO.mjs.html#line53">line 53</a>
+        <a href="omlACO.mjs.html">omlACO.mjs</a>, <a href="omlACO.mjs.html#line55">line 55</a>
     </li></ul></dd>
     
 
@@ -4126,7 +4129,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給</p></td>
         </tr>
 
     
@@ -4232,7 +4235,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大總迴圈數，預設10000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大總迴圈數，預設10000，實際至多執行Nl+1輪(序號0至Nl)，達上限而停止時stopNl為Nl。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -4680,7 +4683,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數。種類：函數</p></td>
+            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(整個蟻群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫。種類：函數</p></td>
         </tr>
 
     
@@ -5214,7 +5217,7 @@ test3()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNl,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNl,stopIteration(值同stopNl，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -5258,7 +5261,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlDE.mjs.html">omlDE.mjs</a>, <a href="omlDE.mjs.html#line54">line 54</a>
+        <a href="omlDE.mjs.html">omlDE.mjs</a>, <a href="omlDE.mjs.html#line55">line 55</a>
     </li></ul></dd>
     
 
@@ -5399,7 +5402,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給</p></td>
         </tr>
 
     
@@ -5505,7 +5508,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入總世代數，預設10000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入總世代數，預設10000，實際至多執行Ng+1代(序號0至Ng)，達上限而停止時stopNg為Ng。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -6449,7 +6452,7 @@ test3()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNg,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNg,stopIteration(值同stopNg，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -6493,7 +6496,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlHS.mjs.html">omlHS.mjs</a>, <a href="omlHS.mjs.html#line51">line 51</a>
+        <a href="omlHS.mjs.html">omlHS.mjs</a>, <a href="omlHS.mjs.html#line52">line 52</a>
     </li></ul></dd>
     
 
@@ -6634,7 +6637,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給</p></td>
         </tr>
 
     
@@ -6740,7 +6743,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大Improvisation迭代次數，預設10000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大Improvisation迭代次數，預設10000，實際至多執行Ni+1次(序號0至Ni)，達上限而停止時stopNi為Ni。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -7595,7 +7598,7 @@ test3()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNi,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNi,stopIteration(值同stopNi，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -7639,7 +7642,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlPSO.mjs.html">omlPSO.mjs</a>, <a href="omlPSO.mjs.html#line52">line 52</a>
+        <a href="omlPSO.mjs.html">omlPSO.mjs</a>, <a href="omlPSO.mjs.html#line53">line 53</a>
     </li></ul></dd>
     
 
@@ -7780,7 +7783,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給</p></td>
         </tr>
 
     
@@ -7886,7 +7889,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大總迴圈數，預設10000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大總迴圈數，預設10000，實際至多執行Nl+1輪(序號0至Nl)，達上限而停止時stopNl為Nl。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -8294,7 +8297,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數。種類：函數</p></td>
+            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(整個粒子群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫。種類：函數</p></td>
         </tr>
 
     
@@ -8828,7 +8831,7 @@ test3()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNl,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNl,stopIteration(值同stopNl，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -8872,7 +8875,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlRGA.mjs.html">omlRGA.mjs</a>, <a href="omlRGA.mjs.html#line71">line 71</a>
+        <a href="omlRGA.mjs.html">omlRGA.mjs</a>, <a href="omlRGA.mjs.html#line72">line 72</a>
     </li></ul></dd>
     
 
@@ -9013,7 +9016,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給</p></td>
         </tr>
 
     
@@ -9119,7 +9122,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入總世代數，預設10000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入總世代數，預設10000，實際至多執行Ng+1代(序號0至Ng)，達上限而停止時stopNg為Ng。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -9925,7 +9928,7 @@ test3()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNg,stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNg,stopIteration(值同stopNg，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -9971,7 +9974,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlSA.mjs.html">omlSA.mjs</a>, <a href="omlSA.mjs.html#line39">line 39</a>
+        <a href="omlSA.mjs.html">omlSA.mjs</a>, <a href="omlSA.mjs.html#line40">line 40</a>
     </li></ul></dd>
     
 
@@ -10112,7 +10115,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給</p></td>
         </tr>
 
     
@@ -10218,7 +10221,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大總迴圈數，預設10000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大總迴圈數，預設10000，實際至多執行Nl+1輪(序號0至Nl)，達上限而停止時stopNl為Nl。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -10546,7 +10549,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(現解,最佳解,迴圈序號)。種類：函數</p></td>
+            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(現解,最佳解,迴圈序號)，停止之那一輪不呼叫。種類：函數</p></td>
         </tr>
 
     
@@ -10739,7 +10742,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlTA.mjs.html">omlTA.mjs</a>, <a href="omlTA.mjs.html#line93">line 93</a>
+        <a href="omlTA.mjs.html">omlTA.mjs</a>, <a href="omlTA.mjs.html#line94">line 94</a>
     </li></ul></dd>
     
 
@@ -10880,7 +10883,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給</p></td>
         </tr>
 
     
@@ -10986,7 +10989,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大總迴圈數，預設10000。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大總迴圈數，預設10000，實際至多執行Nl輪(序號0至Nl-1，與omlSA等多執行1輪者不同)，達上限而停止時stopNl為Nl。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -11311,7 +11314,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(現解,最佳解,迴圈序號)。種類：函數</p></td>
+            <td class="description last"><p>輸入每次主迴圈結束後呼叫之函數，將傳入(現解,最佳解,迴圈序號)，因NContiguous或NCore而停止之那一輪不呼叫。種類：函數</p></td>
         </tr>
 
     
@@ -11503,7 +11506,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="sdm.mjs.html">sdm.mjs</a>, <a href="sdm.mjs.html#line303">line 303</a>
+        <a href="sdm.mjs.html">sdm.mjs</a>, <a href="sdm.mjs.html#line317">line 317</a>
     </li></ul></dd>
     
 
@@ -11644,7 +11647,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給</p></td>
         </tr>
 
     
@@ -11973,7 +11976,7 @@ test3()
     <dt class="tag-description">Description:</dt>
     <dd class="tag-description"><ul class="dummy"><li><p>步階搜尋法(1維)，求解最小值所在起訖範圍</p>
 <p>Fork: <a href="https://github.com/scijs/minimize-golden-section-1d/blob/master/src/bracket-minimum.js">bracket-minimum.js</a></p>
-<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/setpBracket.test.js">Github</a></p></li></ul></dd>
+<p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.setpBracket.test.mjs">Github</a></p></li></ul></dd>
     
 
     
@@ -12444,7 +12447,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,bounded,min,max,guess,fMin,fMax,fGuess；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,bounded,min,max,guess,fMin,fMax,fGuess；步長增長至非有限數而仍未圍住最小值時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -12486,7 +12489,7 @@ test()
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 07:19:14 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 15:57:58 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>
