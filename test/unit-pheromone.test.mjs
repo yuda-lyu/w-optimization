@@ -11,6 +11,7 @@ import { mulberry32 } from './tools/randomKit.mjs'
 //  P2  沉積值未溢位者(適應值約 -709 以上)依原式, 逐位不變
 //  P3  沉積值溢位後改存相對值, 同列之比例仍為 exp(適應值之差)
 //  P4  權重總和超過雙精度上限時仍依比例挑選; 含無限大之權重時只在無限大者之間挑
+//  P5  不改變任何值之更新(更新率為 0, 或索引皆不在範圍內)不改變狀態
 
 
 describe('_pickByWeights: weights whose sum exceeds the double range', function() {
@@ -115,6 +116,29 @@ describe('_updatePheromone', function() {
         _updatePheromone(p, [0], 0.5, -2000, Infinity)
         _updatePheromone(p, [1], 0.5, Infinity, 0)
         assert.deepEqual(p.values, [[0.5, 0]])
+    })
+
+    //spec(P5): 更新率為 0, 或沒有任何索引在範圍內者, 狀態(各值與尺度)完全不變, 其後之沉積與未曾更新者相同
+    it('an update that changes no value leaves the scale unchanged too', function() {
+        for (let [inds, ratio] of [[[0, 1], 0], [[-1, -1], 0.5], [[2, 5], 0.5]]) {
+            for (let before of [[], [[[0, 1], 0.5, 3]], [[[0, 1], 0.5, -900]]]) {
+                let a = _createPheromone([2, 2])
+                let b = _createPheromone([2, 2])
+                before.forEach(([i, r, f]) => {
+                    _updatePheromone(a, i, r, f, dep(f))
+                    _updatePheromone(b, i, r, f, dep(f))
+                })
+                _updatePheromone(a, inds, ratio, -2000, Infinity)
+                assert.deepEqual(a, b)
+                _updatePheromone(a, [1, 0], 0.5, 20, dep(20))
+                _updatePheromone(b, [1, 0], 0.5, 20, dep(20))
+                assert.deepEqual(a, b)
+            }
+        }
+        //只要有一個索引在範圍內即為有效更新
+        let p = _createPheromone([2, 2])
+        _updatePheromone(p, [-1, 1], 0.5, -2000, Infinity)
+        assert.deepEqual(p, { values: [[0, 0], [0, 0.5]], logScale: 2001 })
     })
 
     it('the lowest finite fitness stays finite', function() {

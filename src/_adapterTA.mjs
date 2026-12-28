@@ -4,6 +4,7 @@ import { kModeOutLimit } from './_optDecl.mjs'
 import { kSchema, _copySchema } from './_validateDps.mjs'
 import _modifyParameter from './_modifyParameter.mjs'
 import _penalizeFitness from './_penalizeFitness.mjs'
+import { _indToParams, _paramsToInd } from './_schemaParams.mjs'
 
 
 //_adapterTA, Threshold Accepting meta-optimizer 工廠
@@ -31,7 +32,7 @@ import _penalizeFitness from './_penalizeFitness.mjs'
 //  suggest()                    —抽一組 params 物件
 //  feedback(params, fitness)    —TA 接受判定: ΔF < threshold 則接受, 否則拒絕
 //  getCurrent()                 —讀目前 current point
-//  getBestEver()                —讀歷史最佳
+//  getBestEver()                —讀歷史最佳: 全部已回饋者中 fitness 最小者, 含未被接受者(門檻為負時)
 //  getThreshold()               —讀目前門檻值
 //  getSchema()                  —讀目前 schema
 //
@@ -67,20 +68,6 @@ function _adapterTA(schema, opt = {}) {
     let proposed = null //待 caller feedback 之鄰點 ind 向量
     let bestEver = null
 
-    //indToParams: ind 向量 → params 物件
-    let indToParams = (ind) => {
-        let params = {}
-        schema.forEach((s, i) => {
-            params[s.name] = s.values[ind[i]]
-        })
-        return params
-    }
-
-    //paramsToInd: params 物件 → ind 向量, 不屬候選值者為 -1
-    let paramsToInd = (params) => {
-        return schema.map((s) => s.values.indexOf(params[s.name]))
-    }
-
     //pickNeighbor: 從 current.ind 隨機選一個變數 ±1
     let pickNeighbor = () => {
         let ind = [...current.ind]
@@ -98,10 +85,10 @@ function _adapterTA(schema, opt = {}) {
         suggest() {
             if (current.fitness === null) {
                 proposed = current.ind
-                return indToParams(current.ind)
+                return _indToParams(schema, current.ind)
             }
             proposed = pickNeighbor()
-            return indToParams(proposed)
+            return _indToParams(schema, proposed)
         },
 
         //feedback: ΔF < threshold 接受, 否則拒絕; threshold 每次衰減 ratio
@@ -115,7 +102,7 @@ function _adapterTA(schema, opt = {}) {
             fitness = _penalizeFitness(cf.vs[1])
 
             //沒有待回饋之提案(未經 suggest 或重複 feedback)時, 由 params 反推其指標, 同 _adapterHS; 對應不到候選值者不更新狀態
-            let ind = proposed !== null ? proposed : paramsToInd(params)
+            let ind = proposed !== null ? proposed : _paramsToInd(schema, params)
             proposed = null
             if (ind.indexOf(-1) >= 0) {
                 return
@@ -139,9 +126,9 @@ function _adapterTA(schema, opt = {}) {
             //threshold 衰減
             currentThreshold = currentThreshold * taThresholdRatio
 
-            //更新歷史最佳
-            if (bestEver.fitness > current.fitness) {
-                bestEver = { ind: [...current.ind], fitness: current.fitness }
+            //更新歷史最佳, 較佳而未被接受者(門檻為負)亦計入
+            if (bestEver.fitness > fitness) {
+                bestEver = { ind: [...ind], fitness }
             }
         },
 

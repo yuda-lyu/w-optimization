@@ -61,11 +61,12 @@ xL = c.vs[1]   //檢測之值即使用之值
 | R-PARAM-12 | 判定經 wsemi,不另寫等價實作:`_checkParam.mjs` 之單一值經 `chkValue`、資料陣列經 `chkValues`、opt 讀鍵經 `getOptReader`;`toNum`(`kNumOr`、`kFit`)為 `isenum` 後取 `Number(v)`;`_validateDps.mjs` 之 `dps[i].n` 為 `iseint`、一般物件為 `isPlainObj`;梯度範數(`limitBFGS`)為 `isenum`,NaN、Infinity 視為未收斂;`_checkParam.mjs` 不得再出現自寫種類判定(數字正規式、`Number.isSafeInteger`、`typeof … 'function'`/`'boolean'`/`'string'`、`Array.isArray`、`isPlainObj`/`iseint`/`isestr`)與 `opt[key]` 直接讀取(靜態守門 `test/unit-param-wsemi.test.mjs`) | K4、K6、V4、V11、§7 |
 | R-PARAM-13 | 由適應函數輸出(現解之 fitness)推得之下層選項(局部搜尋 `SA` 之 `saInitialTemperature`、`TA` 之 `taThresholdInitial`)須先判定有效:fitness 為有效數字(`isenum`)取 `max(fitness × 0.05, 1)`,為 ±Infinity(不可行點之懲罰值,`kFit` 允許)、NaN 或非數字取中性預設 1,不得把 Infinity 交給下層(否則整次最佳化 reject);站點 2 處,皆經 `src/_localSearch.mjs` 之 `_fitnessScale` | dspec §3.2〈領域特例由套件宣告〉 |
 | R-PARAM-14 | 轉傳下層函數者為已檢測之值(`chkParams` 回傳之 `c.o`),不轉傳使用端之原始 `opt`,使每鍵只讀一次、檢測之值即各層使用之值;站點 2 處,皆在 `goldenSectionLiberate`(轉給 `setpBracket`、`goldenSection`;`test/unit-opt-once.test.mjs`) | V11、V8 |
+| R-PARAM-15 | `dps`、`schema`、`opt.initSolution` 之讀取(元素、鍵、長度)只在 `src/_validateDps.mjs`,經 `tryRead`,拋錯者以固定字串 `invalid <名稱>: must be readable` 走該函數之失敗通道(字樣同 opt 各鍵),不外洩原錯誤;各鍵只讀一次,只取宣告之鍵(`schema` 之其餘鍵照留,供 `getSchema` 回傳);`dps[i].values` 只確認可讀而不複製(`test/unit-param-unreadable.test.mjs`) | V11、V16、§6 |
 
 ## 盤點指令(可重跑)
 
 ```
-# 站點全集: 每個入口檔須含 chkParams( (預期 21 檔: 17 個匯出函數 + 4 個 adapter)
+# 站點全集: 每個入口檔須含 chkParams( (預期 22 檔: 17 個匯出函數、4 個 adapter, 與定義處 _checkParam.mjs)
 git grep -c "chkParams(" -- src
 # 舊式判定殘留(預期: 僅 _modifyParameter.mjs 之 cint(內部, 已檢測值)與 nelderMead.mjs JSDoc 範例內之 w.isnum/w.cdbl; 入口檢測不得再出現 isnum/ispint/isbol/arrHas/cdbl/cint/isearr)
 git grep -n -E "isnum\(|ispint\(|isbol\(|arrHas\(|cdbl\(|cint\(|isearr\(" -- src
@@ -80,6 +81,8 @@ git grep -n -E "wsemi/src/(chkValue|chkValues|isenum|iseint|isPlainObj|getOptRea
 git grep -n -E "_fitnessScale\(|Math\.max\(currentBest\.fitness" -- src/_localSearch.mjs
 # R-PARAM-14 轉傳已檢測之值(預期: 2 處, 引數皆為 optChecked)
 git grep -n -E "await (setpBracket|goldenSection)\(" -- src | grep -v " \* "
+# R-PARAM-15 使用端物件之讀取(預期 13 行, 只在 _validateDps.mjs, 含定義 1 行)
+git grep -n --untracked "tryRead(" -- src
 # 測試(全套, 鎖由 quiet-run 取得)
 npm test
 # 僅參數檢測
@@ -98,7 +101,7 @@ node node_modules/mocha/bin/mocha.js --no-parallel test/unit-param-*.test.mjs --
 2. **`dps[i].values` 之元素為任意值**:設計變數可用值由 `funFit` 自行解讀(可為數字、字串、列舉),不檢;`initSolution.ps` 之元素為本套件內部結構,不逐一檢.
 3. **係數類 opt 只收 N2,未加範圍**:`saAlpha`、`deF`、`psoC1`、`hsHMCR`、`acoAlpha`、`rgaMutationRate` 等(語意上多為 [0,1] 或正數)現行演算法未強制範圍,收嚴恐拒絕既有可用設定;日後依演算法定範圍時改宣告表即可.
 4. **`binarySearch` 之 `opt.delta`**:讀入後原演算法即未使用(原碼死變數),僅檢測、不使用;屬未完成之預期功能(JSDoc 載有),保留.
-5. **範圍外發現(未修)**:`goldenSectionLiberate` 於 `goldenSection` 未收斂回 `null` 時以 `r.count` 取值而 `TypeError`(原碼即如此,與入口參數無關).
+5. (已修,晚於 1.0.117:`goldenSectionLiberate` 於 `goldenSection` 無結果時照回 `null`,見 `rulebook_search.md` 之 R-GOLDEN-01.)
 
 ## 測試矩陣(規格 §8)
 
@@ -116,6 +119,7 @@ node node_modules/mocha/bin/mocha.js --no-parallel test/unit-param-*.test.mjs --
 | 資料陣列之邊界(`chkValues`) | 存取器元素(不呼叫存取器)、原型鏈繼承之空洞、已撤銷之 Proxy、回報長度不實之 Proxy、有 `get` 陷阱之 Proxy(取自有值) | `test/unit-param-checkParam.test.mjs` |
 | K4 | 數字字串輸入之結果與數值輸入相同(一般參數、陣列元素、opt 鍵) | `test/unit-param-*.test.mjs` |
 | 訊息與通道 | 全文相同、不含輸入值(以 `ZZ-secret-9317` 探測)、Promise 者 reject 字串且不同步 throw、同步者 throw Error、無效時不呼叫適應函數 | `test/tools/paramMatrix.mjs` 之 `assertFail` |
+| 讀取拋錯 | `dps`、`schema`、`opt.initSolution` 之元素、鍵、長度為拋錯之存取器或 Proxy,逐入口為固定字串;每鍵只讀一次 | `test/unit-param-unreadable.test.mjs` |
 
 測試檔:`test/unit-param-checkParam.test.mjs`(共用檢測輔助)、`unit-param-search1d`、`unit-param-arrSearch`、`unit-param-multi`、`unit-param-oml`、`unit-param-adapters`(各函數)、`unit-param-coverage`(站點全集之靜態守門:21 個入口檔皆含 `chkParams(` 且無舊式判定).表驅動輔助 `test/tools/paramMatrix.mjs` 另支援 `effect`(選項「給了即生效」:指定值之結果須異於預設)與隨機演算法之退化設計變數(n=1)確定化.
 

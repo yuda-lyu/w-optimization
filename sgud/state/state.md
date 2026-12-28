@@ -10,8 +10,8 @@
   - 單一值經 wsemi `chkValue`、資料陣列經 wsemi `chkValues`、opt 讀鍵經 `getOptReader`(R-PARAM-12);O1 一般物件:`kObj` 為 `chkValue` 之 O1(改過原型之陣列、包裝物件亦拒收),`dps[i]`、`opt.initSolution`、`schema[i]` 為 `isPlainObj`,opt 本身經 `getOptReader`;已撤銷之 Proxy 等判型即拋錯者經失敗通道回報,他 realm 之一般物件可收.
   - 給 `opt.random` 時之取整數為 wsemi `randomIntRange`、`randomIntsNdpRange`(R-RANDOM-04);本套件已無自寫之取整數公式.
   - 規格:跨套件規格〈輸入參數之檢測機制〉(草案);本套件只適用已確定之部分(N2、範圍子型、B1、K3~K6、§6).
-- **對應規則帳本**:`sgud/rule/rulebook_param.md`(R-PARAM-01~14).
-- **對應測試**:`test/unit-opt-once.test.mjs`(R-PARAM-14)、`test/unit-param-checkParam.test.mjs`、`unit-param-search1d`、`unit-param-arrSearch`、`unit-param-multi`、`unit-param-oml`、`unit-param-adapters`、`unit-param-coverage`(表驅動輔助 `test/tools/paramMatrix.mjs`);判定經 wsemi 之行為案與靜態守門 `unit-param-wsemi`;局部搜尋之 Infinity 缺陷 `unit-localsearch-penalty`.
+- **對應規則帳本**:`sgud/rule/rulebook_param.md`(R-PARAM-01~15).
+- **對應測試**:`test/unit-opt-once.test.mjs`(R-PARAM-14)、`test/unit-param-checkParam.test.mjs`、`unit-param-search1d`、`unit-param-arrSearch`、`unit-param-multi`、`unit-param-oml`、`unit-param-adapters`、`unit-param-coverage`(表驅動輔助 `test/tools/paramMatrix.mjs`);判定經 wsemi 之行為案與靜態守門 `unit-param-wsemi`;局部搜尋之 Infinity 缺陷 `unit-localsearch-penalty`;`dps`、`schema`、`opt.initSolution` 之讀取拋錯 `unit-param-unreadable`(R-PARAM-15).
 - **對外行為變化**:見 README〈Breaking changes〉(原本靜默改用預設或回奇怪結果者,現在報錯;`version` 未改,發布由主控處理).
 
 ### 已知缺口與待辦
@@ -19,7 +19,7 @@
 - dspec K3(2026-10-31):opt 各鍵「給了而無效」依規格應改用預設,本套件仍報錯(R-PARAM-03,K3 改版前之既定契約);改為預設為破壞性變更,待裁示(僅 `opt.random` 依 §11 維持拒絕).
 - 已完成(2026-12-06,排程第 951 項④):判定經 wsemi `isenum`/`iseint`/`isfun`/`isestr`、opt 讀鍵經 `getOptReader`(R-PARAM-12);規格 V4 丙(R-PARAM-11:7 個 oml 與 `sdm` 因 `opt.random` 拒收非一般物件之 opt,其餘函數視為未給);局部搜尋 SA/TA 之初始溫度與門檻遇 fitness 為 ±Infinity 取 1(R-PARAM-13,中5);`limitBFGS` 梯度範數 NaN/Infinity 為未收斂(O9).版本未改(發布由主控處理).
 - 已知不修(理由見規則帳本):回呼回傳值不檢型別(`funFit` 回傳非數字者原樣使用,`NaN`、`±Infinity` 則視為最差,見下節 R-FIT-01;`funGenerationBefore` 回傳之覆寫值)、`dps[i].values` 元素為任意值、係數類 opt 只收 N2 未加範圍、`binarySearch` 之 `opt.delta` 未被演算法使用.
-- 範圍外發現(未修):`goldenSectionLiberate` 於 `goldenSection` 未收斂回 `null` 時 `TypeError`;`setpBracket` 之 `opt.dxR` 小於或等於 1 而函數持續遞減或為常數時可能長時間不結束(只檢測為有效數字,沒有下限,亦沒有迭代上限).
+- 範圍外發現(未修):`setpBracket` 之 `opt.dxR` 小於或等於 1 而函數持續遞減或為常數時可能長時間不結束(只檢測為有效數字,沒有下限,亦沒有迭代上限).
 
 ### 最近一次驗證
 
@@ -31,32 +31,33 @@
 - 變異測試:60 個變異體,被殺 55、存活 5(皆為等價變異或預設值變動,分析見修正報告第 5 節).
 - `package.json` 之 `version` 為 1.0.43(本輪未改).
 
-## 搜尋過程之數值與狀態(R-FIT、R-BEST、R-ADAPTER、R-GEN、R-LOOP)
+## 搜尋過程之數值與狀態(R-FIT、R-BEST、R-VALUE、R-CALLBACK、R-ADAPTER、R-GEN、R-GOLDEN、R-LOOP)
 
-- **範圍**:7 個 oml、`sdm`、`limitBFGS`、`arrBinarySearchClosest` 與 4 個 adapter 工廠,晚於 1.0.115 之版起.
+- **範圍**:7 個 oml、`sdm`、`limitBFGS`、`arrBinarySearchClosest`、`goldenSection`、`goldenSectionLiberate` 與 4 個 adapter 工廠,晚於 1.0.115 之版起.
 - **做到哪裡**:
   - 適應值為 `NaN`、`±Infinity` 者視為最差而繼續搜尋,18 個入口共用 `src/_penalizeFitness.mjs`(R-FIT-01).adapter 之 `feedback(params, NaN)` 與 `opt.initSolution.fitness: NaN` 仍依 R-PARAM 拒收.
-  - 初始最佳值不寫死界限(R-FIT-02);費洛蒙溢位時改存相對值,共用 `src/_pheromone.mjs`(R-FIT-03).
-  - 5 個族群演算法之再搜尋與 `omlACO` 之強制探索所得較佳者計入最佳解,評估序列不變(R-BEST-01,晚於 1.0.116).
-  - adapter 自留 `schema` 複本且取值函數回複本,重複 `feedback` 不改寫最佳解(R-ADAPTER-01、02);`funGenerationBefore` 之覆寫只及於該代(R-GEN-01);`goldenSectionLiberate` 之 `opt` 每鍵只讀一次(R-PARAM-14).
-  - 迭代上限之實際輪數(`omlSA` 與 5 個族群演算法為 N + 1、`omlTA` 為 N、`limitBFGS` 為 N + 2)只寫明不改(R-LOOP-01).
+  - 初始最佳值不寫死界限(R-FIT-02);費洛蒙溢位時改存相對值,更新率為 0 時不改變任何狀態,共用 `src/_pheromone.mjs`(R-FIT-03).
+  - 5 個族群演算法之再搜尋與 `omlACO` 之強制探索所得較佳者計入最佳解,評估序列不變(R-BEST-01,晚於 1.0.116);`omlTA` 負門檻未採用者、`sdm` 與局部搜尋 `'Neighbor'` 未走到之較低鄰點亦計入(晚於 1.0.117).
+  - 候選值維持 `dps` 之同一參照(R-VALUE-01);四種回呼皆等待其完成(R-CALLBACK-01);覆寫運算子後每代重檢 `Np`、`Ns` 之下限(R-GEN-02);`goldenSection` 有無結果以是否收斂判定(R-GOLDEN-01);以上晚於 1.0.117.
+  - adapter 自留 `schema` 複本且取值函數回複本,重複 `feedback` 不改寫最佳解(R-ADAPTER-01、02);`params` 之鍵名可為任意非空字串(R-ADAPTER-03);`funGenerationBefore` 之覆寫只及於該代(R-GEN-01);`goldenSectionLiberate` 之 `opt` 每鍵只讀一次(R-PARAM-14).
+  - 迭代上限之實際輪數(`omlSA` 與 5 個族群演算法為 N + 1、`omlTA` 為 N、`limitBFGS` 為 N + 2)、`opt.NCore` 只於每輪結束時比對、`goldenSection` 之 `y` 為兩內點之平均、`Np` 之耗時為平方成長,皆只寫明不改(R-LOOP-01、R-GOLDEN-01).
 - **對應規則帳本**:`sgud/rule/rulebook_search.md`(站點全集、盤點指令、刻意不套、已知限制).
-- **對應測試**:`test/unit-fitness-worst`、`unit-large-values`、`unit-adapter-state`、`unit-pheromone`、`unit-generation-before`、`unit-loop-counts`、`unit-best-of-all`;固定種子之結果由 `unit-seed-regression` 釘住(期望值取自 1.0.115).
-- **對外行為變化**:見 README〈Breaking changes〉「version after 1.0.115」「version after 1.0.116」二節.
+- **對應測試**:`test/unit-fitness-worst`、`unit-large-values`、`unit-adapter-state`、`unit-pheromone`、`unit-generation-before`、`unit-loop-counts`、`unit-best-of-all`、`unit-best-rejected`、`unit-value-identity`、`unit-callback-await`、`unit-override-min`、`unit-golden-result`;固定種子之結果由 `unit-seed-regression` 釘住(期望值取自 1.0.115).
+- **對外行為變化**:見 README〈Breaking changes〉「version after 1.0.115」「version after 1.0.116」「version after 1.0.117」三節.
 
-### 最近一次驗證(op1744,2026-12-28,最佳解之記錄)
+### 最近一次驗證(op1853,2026-12-29,外審發現之修正輪)
+
+- `npm test`(並行)1516 passing、0 failing(新增 6 個測試檔,擴充 `unit-adapter-state`、`unit-pheromone`、`unit-random-coverage`);`eslint src test --ext .mjs` 無錯誤.
+- 修前紅:新增與擴充之 8 個檔 328 案對 1.0.117 之 `src` 紅 175,其餘為行為保持與現況釘住;39 處修正逐一改回皆轉紅.另補 `goldenSection` 起始範圍寬度溢位者回 `null`(修前為 `x: NaN`).
+- 新舊對拍 7,309 案:評估序列、停止原因、評估次數於有效輸入逐位相同;差異只落在 README「version after 1.0.117」所列者;工具先植入 8 個差異全部驗出.
+- 機械變異檢查(改動行)728 個變異:殺 717(含補案後轉殺 26)、等價 11(附哨兵或成對移除之證據)、逾時 0.
+
+### 前一次驗證(op1744,2026-12-28,最佳解之記錄)
 
 - `npm test`(並行)1227 passing、0 failing(新增 `unit-best-of-all` 8 案);`eslint src test --ext .mjs` 無錯誤.
 - 修前紅:`unit-best-of-all` 之 5 個族群演算法案對 1.0.116 之 `src` 皆紅.
 - 新舊對拍(1.0.116 對新版)10,500 案:評估序列、`hists`、停止原因與評估次數全同;最佳解變好 154 案、變差 0 案,且皆為全部評估之最小值.
 - 手工變異 22 項皆轉紅,只改註解之對照項存活.
-
-### 前一次驗證(op1725,2026-12-28,外審發現之修正輪)
-
-- `npm test`(並行)1219 passing、0 failing(新增 8 個測試檔 283 案);`eslint src test --ext .mjs` 無錯誤;`package.json` 之 `version` 未改(1.0.115).
-- 修前紅:新增 283 案對 1.0.115 之 `src` 紅 185,其餘為行為保持與現況釘住;41 處修正逐一改回皆轉紅.
-- 新舊對拍:有效輸入 8,898 案逐位相同(含每次挑選之權重),工具先植入 6 個差異全部驗出.
-- 機械變異檢查(改動行)371 個變異:殺 363、等價 8、逾時 0.
 
 ## 隨機來源可指定(R-RANDOM,`opt.random`)
 

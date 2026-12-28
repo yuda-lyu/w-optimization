@@ -13,6 +13,7 @@ import _isSameSolution from './_isSameSolution.mjs'
 import _dynamicValue from './_dynamicValue.mjs'
 import _pickByWeights from './_pickByWeights.mjs'
 import _localSearch from './_localSearch.mjs'
+import _cloneSolution, { _keepLowest } from './_cloneSolution.mjs'
 import _penalizeFitness from './_penalizeFitness.mjs'
 import { _createPheromone, _updatePheromone } from './_pheromone.mjs'
 import { _makeRandom } from './_random.mjs'
@@ -23,23 +24,23 @@ import { _makeRandom } from './_random.mjs'
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p4.omlACO.test.mjs Github}
  * @memberOf w-optimization
- * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列
+ * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值
  * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.Nl=10000] 輸入最大總迴圈數，預設10000，實際至多執行Nl+1輪(序號0至Nl)，達上限而停止時stopNl為Nl。種類：有效數字，正整數
  * @param {Number|String} [opt.Na=40] 輸入螞蟻數，預設40。種類：有效數字，正整數
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數
  * @param {Number|String} [opt.NRepeat=1] 輸入最大再搜尋次數，預設1。種類：有效數字，正整數
- * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數，預設1000000。種類：有效數字，正整數
+ * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每代結束時才比對，初始族群與進行中之一代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數
  * @param {Boolean} [opt.UseRepeat=true] 輸入是否使用再搜尋策略，預設true。種類：布林，只收true或false('true'、'n'、1等皆為無效)
  * @param {Boolean} [opt.UseImmigration=true] 輸入是否使用移民策略，預設true。種類：布林，說明同opt.UseRepeat
  * @param {String} [opt.LocalSearchMethod='NelderMead'] 輸入局部搜尋方法，預設'NelderMead'。種類：列舉字串，'None'(不做局部搜尋)、'Neighbor'、'TA'、'SA'、'OneGold'、'Gold'、'NelderMead'
  * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'
  * @param {Boolean} [opt.UseForcedExplore=true] 輸入是否每代強制重產後半族群，預設true。種類：布林，說明同opt.UseRepeat
- * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)。種類：函數
- * @param {Function} [opt.funEndLoop] 輸入每次主迴圈結束後呼叫之函數，將傳入(整個蟻群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫。種類：函數
- * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數
- * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數
+ * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funEndLoop] 輸入每次主迴圈結束後呼叫之函數，將傳入(整個蟻群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Number|String} [opt.acoExploitationRateStart=0.8] 輸入初始開發率(小為開發，大為探索)，預設0.8。種類：有效數字
  * @param {Number|String} [opt.acoExploitationRateEnd=0.8] 輸入最終開發率，預設0.8。種類：有效數字
  * @param {Number|String} [opt.acoExploitationRateDynamic=0] 輸入動態開發率，預設0。種類：有效數字
@@ -115,6 +116,9 @@ async function omlACO(dps, funFit, opt = {}) {
     let iContinue = 0 //初始化現在連續未更新次數
     let iExecute = 0 //初始化核心分析次數
 
+    //sLow, 全部已評估者中適應值最小者之複本, 只供updateBest計入最佳解, 不參與搜尋過程
+    let sLow = null
+
     //calcFitness
     let calcFitness = async (_s, from) => {
         iExecute++
@@ -127,6 +131,7 @@ async function omlACO(dps, funFit, opt = {}) {
             ps: _s.ps,
             fitness: _penalizeFitness(f),
         }
+        sLow = _keepLowest(sLow, s)
         return s
     }
 
@@ -173,10 +178,10 @@ async function omlACO(dps, funFit, opt = {}) {
         pheromoneUpdate(ants[0], acoAlphaStart)
 
         //push
-        hists.push(cloneDeep(ants[0]))
+        hists.push(_cloneSolution(ants[0]))
 
         //bestSolution
-        bestSolution = cloneDeep(ants[0])
+        bestSolution = _cloneSolution(ants[0])
 
     }
 
@@ -252,16 +257,19 @@ async function omlACO(dps, funFit, opt = {}) {
     //paramsGiven, 使用端給之超參數, 每代皆由此組params, 使funGenerationBefore之覆寫只及於該代
     let paramsGiven = { ModeOutLimit, LocalSearchMethod }
 
-    //updateBest, 較目前最佳解更優者即記為最佳解, 並告知funGetBetter
-    let updateBest = (s, i) => {
+    //updateBest, 較目前最佳解更優者即記為最佳解, 並告知funGetBetter; 局部搜尋評估過而未回傳之更低者亦計入
+    let updateBest = async (s, i) => {
+        if (sLow !== null && sLow.fitness < s.fitness) {
+            s = sLow
+        }
         if (bestSolution.fitness > s.fitness) {
 
             //update
-            bestSolution = cloneDeep(s)
+            bestSolution = _cloneSolution(s)
 
             //funGetBetter
             if (isfun(funGetBetter)) {
-                funGetBetter(cloneDeep(bestSolution), i)
+                await funGetBetter(_cloneSolution(bestSolution), i)
             }
 
         }
@@ -343,10 +351,10 @@ async function omlACO(dps, funFit, opt = {}) {
         await strategyLocalSearch()
 
         //push history (對齊 .bas: hists 記錄 strategy 後之 final ants[0])
-        hists.push(cloneDeep(ants[0]))
+        hists.push(_cloneSolution(ants[0]))
 
         //bestSolution (對齊 .bas: bestSolution / iContinue 反映 strategy 後之 final ants[0])
-        updateBest(ants[0], i)
+        await updateBest(ants[0], i)
         if (fitnessLoop > ants[0].fitness) {
             fitnessLoop = ants[0].fitness
             iContinue = 0
@@ -386,7 +394,7 @@ async function omlACO(dps, funFit, opt = {}) {
         }
 
         //再搜尋或強制探索產生之較佳者亦計入最佳解: 下一代即改寫各解, 不於此計入則遺失; Na為1時強制探索會取代ants[0], 故其前亦須更新一次
-        updateBest(ants[0], i)
+        await updateBest(ants[0], i)
 
         //stopMode
         if (i >= Nl) {
@@ -417,7 +425,7 @@ async function omlACO(dps, funFit, opt = {}) {
 
         //funEndLoop
         if (isfun(funEndLoop)) {
-            funEndLoop(cloneDeep(ants), cloneDeep(bestSolution), i)
+            await funEndLoop(_cloneSolution(ants), _cloneSolution(bestSolution), i)
         }
 
     }

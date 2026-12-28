@@ -1,6 +1,6 @@
-import cloneDeep from 'lodash-es/cloneDeep.js'
 import { _defaultRandom } from './_random.mjs'
 import _modifyParameter from './_modifyParameter.mjs'
+import _cloneSolution from './_cloneSolution.mjs'
 
 
 //_randPickNeighbor, 從給定解隨機產生鄰點(動一個變數 ±1), 對應VB之AE_SA/TA_RandPickNeighbor
@@ -10,7 +10,7 @@ import _modifyParameter from './_modifyParameter.mjs'
 function _randPickNeighbor(s, dps, ModeOutLimit, R = _defaultRandom) {
 
     //clone當前ps
-    let _ps = cloneDeep(s.ps)
+    let _ps = _cloneSolution(s.ps)
 
     //隨機選一個設計變數
     let i = R.randInt(0, dps.length - 1)

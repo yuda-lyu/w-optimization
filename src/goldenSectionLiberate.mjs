@@ -22,7 +22,7 @@ import goldenSection from './goldenSection.mjs'
  * @param {Number|String} [opt.dxR=2] 轉傳setpBracket之步長增長比，預設2。種類：有效數字，正數，或列舉字串'speed'
  * @param {Number|String} [opt.minTolerance=1e-8] 輸入最小收斂門檻值，預設1e-8。種類：有效數字，正數
  * @param {Number|String} [opt.maxIterations=100] 輸入最大迭代次數，預設100，實際至多縮減區間maxIterations-1次。種類：有效數字，正整數
- * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
+ * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值(其定義同goldenSection，x為收斂區間之中點時為兩內點適應值之平均，需要x處之值者自行再計算一次)；達opt.maxIterations而仍未收斂，或適應函數於收斂區間之內點回傳非數字(含NaN)時resolve為null；找不到起訖範圍時reject字串`can not find bounds by setpBracket`；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  * @example
  *
  * async function test() {
@@ -89,6 +89,11 @@ async function goldenSectionLiberate(fun, x, opt = {}) {
     //goldenSection
     let r = await goldenSection(fun, xMin, xMax, optChecked)
     // console.log('goldenSection r', r)
+
+    //check, 未收斂或適應值非數字
+    if (r === null) {
+        return null
+    }
 
     //累加countCalc
     countCalc += r.count

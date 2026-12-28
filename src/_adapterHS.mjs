@@ -5,6 +5,7 @@ import { kModeOutLimit } from './_optDecl.mjs'
 import { kSchema, _copySchema } from './_validateDps.mjs'
 import _modifyParameter from './_modifyParameter.mjs'
 import _penalizeFitness from './_penalizeFitness.mjs'
+import { _indToParams, _paramsToInd } from './_schemaParams.mjs'
 
 
 //_adapterHS, Harmony Search meta-optimizer 工廠
@@ -27,7 +28,7 @@ import _penalizeFitness from './_penalizeFitness.mjs'
 //
 //API:
 //  suggest()                    —抽一組 params 物件(初始化階段 Ns 次走隨機, 之後走 HMC+PA)
-//  feedback(params, fitness)    —用 fitness 更新 memory(若比最差好則替換)
+//  feedback(params, fitness)    —用 fitness 更新 memory(若比最差好則替換); 沒有待回饋之提案且 params 對應不到候選值者不更新
 //  getMemory()                  —讀目前 memory (除錯/觀察用)
 //  getSchema()                  —讀目前 schema (除錯/觀察用)
 //
@@ -207,20 +208,6 @@ function _adapterHS(schema, opt = {}) {
         return j
     }
 
-    //indToParams: ind 向量 → params 物件
-    let indToParams = (ind) => {
-        let params = {}
-        schema.forEach((s, i) => {
-            params[s.name] = s.values[ind[i]]
-        })
-        return params
-    }
-
-    //paramsToInd: params 物件 → ind 向量
-    let paramsToInd = (params) => {
-        return schema.map((s) => s.values.indexOf(params[s.name]))
-    }
-
     return {
 
         //suggest: 階段 1 (initFilled < Ns) 隨機填滿 memory; 階段 2 用 HMC + PA 產生新和聲
@@ -229,7 +216,7 @@ function _adapterHS(schema, opt = {}) {
             if (initFilled < Ns) {
                 //階段 1: 隨機初始化, 收 Ns 個 fitness 後才能進入 HMC/PA 階段
                 proposedInd = schema.map((s) => randomIntRange(0, s.values.length - 1))
-                return indToParams(proposedInd)
+                return _indToParams(schema, proposedInd)
             }
 
             //階段 2: 用 HMC + PA 產生新和聲
@@ -259,7 +246,7 @@ function _adapterHS(schema, opt = {}) {
                 proposedInd.push(j)
             }
 
-            return indToParams(proposedInd)
+            return _indToParams(schema, proposedInd)
         },
 
         //feedback: 階段 1 收集 init 個體填 memory; 階段 2 若新和聲比最差好則替換
@@ -272,7 +259,12 @@ function _adapterHS(schema, opt = {}) {
             }
             fitness = _penalizeFitness(cf.vs[1])
 
-            let inputInd = (proposedInd !== null) ? proposedInd : paramsToInd(params)
+            //沒有待回饋之提案(未經 suggest 或重複 feedback)時, 由 params 反推其指標, 同 _adapterSA 與 _adapterTA; 對應不到候選值者不更新狀態
+            let inputInd = (proposedInd !== null) ? proposedInd : _paramsToInd(schema, params)
+            proposedInd = null
+            if (inputInd.indexOf(-1) >= 0) {
+                return
+            }
 
             if (initFilled < Ns) {
                 //階段 1: 填 memory
@@ -290,8 +282,6 @@ function _adapterHS(schema, opt = {}) {
                     memory = sortBy(memory, 'fitness')
                 }
             }
-
-            proposedInd = null
         },
 
         getMemory: () => memory.map((m) => ({ ind: [...m.ind], fitness: m.fitness })),

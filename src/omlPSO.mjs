@@ -13,6 +13,7 @@ import _modifyParameter from './_modifyParameter.mjs'
 import _isSameSolution from './_isSameSolution.mjs'
 import _dynamicValue from './_dynamicValue.mjs'
 import _localSearch from './_localSearch.mjs'
+import _cloneSolution, { _keepLowest } from './_cloneSolution.mjs'
 import _penalizeFitness from './_penalizeFitness.mjs'
 import { _makeRandom } from './_random.mjs'
 
@@ -22,22 +23,22 @@ import { _makeRandom } from './_random.mjs'
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p4.omlPSO.test.mjs Github}
  * @memberOf w-optimization
- * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列
+ * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值
  * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.Nl=10000] 輸入最大總迴圈數，預設10000，實際至多執行Nl+1輪(序號0至Nl)，達上限而停止時stopNl為Nl。種類：有效數字，正整數
  * @param {Number|String} [opt.Np=40] 輸入粒子數，預設40。種類：有效數字，正整數
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數
  * @param {Number|String} [opt.NRepeat=1] 輸入最大再搜尋次數，預設1。種類：有效數字，正整數
- * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數，預設1000000。種類：有效數字，正整數
+ * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每代結束時才比對，初始族群與進行中之一代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數
  * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'
  * @param {Boolean} [opt.UseRepeat=true] 輸入是否使用再搜尋策略，預設true。種類：布林，只收true或false('true'、'n'、1等皆為無效)
  * @param {Boolean} [opt.UseImmigration=true] 輸入是否使用移民策略，預設true。種類：布林，說明同opt.UseRepeat
  * @param {String} [opt.LocalSearchMethod='NelderMead'] 輸入局部搜尋方法，預設'NelderMead'。種類：列舉字串，'None'(不做局部搜尋)、'Neighbor'、'TA'、'SA'、'OneGold'、'Gold'、'NelderMead'
- * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)。種類：函數
- * @param {Function} [opt.funEndLoop] 輸入每次主迴圈結束後呼叫之函數，將傳入(整個粒子群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫。種類：函數
- * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數
- * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數
+ * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funEndLoop] 輸入每次主迴圈結束後呼叫之函數，將傳入(整個粒子群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Number|String} [opt.psoC1Start=2] 輸入初始C1(個體經驗權重)，預設2。種類：有效數字
  * @param {Number|String} [opt.psoC1End=2] 輸入最終C1，預設2。種類：有效數字
  * @param {Number|String} [opt.psoC1Dynamic=0] 輸入動態C1，預設0。種類：有效數字
@@ -112,6 +113,9 @@ async function omlPSO(dps, funFit, opt = {}) {
     let iContinue = 0 //初始化現在連續未更新次數
     let iExecute = 0 //初始化核心分析次數
 
+    //sLow, 全部已評估者中適應值最小者之複本, 只供updateBest計入最佳解, 不參與搜尋過程
+    let sLow = null
+
     //calcFitness
     let calcFitness = async (_s, from) => {
         iExecute++
@@ -124,6 +128,7 @@ async function omlPSO(dps, funFit, opt = {}) {
             ps: _s.ps,
             fitness: _penalizeFitness(f),
         }
+        sLow = _keepLowest(sLow, s)
         return s
     }
 
@@ -147,7 +152,7 @@ async function omlPSO(dps, funFit, opt = {}) {
         let particle = {
             ps: s.ps,
             fitness: s.fitness,
-            bs: cloneDeep(s), //個體歷史最佳, 初始 = 當前
+            bs: _cloneSolution(s), //個體歷史最佳, 初始 = 當前
             velocity,
             inertia,
         }
@@ -175,13 +180,13 @@ async function omlPSO(dps, funFit, opt = {}) {
         particles = sortBy(particles, 'fitness')
 
         //gs = 當前最佳粒子之 ps + fitness
-        gs = { ps: cloneDeep(particles[0].ps), fitness: particles[0].fitness }
+        gs = { ps: _cloneSolution(particles[0].ps), fitness: particles[0].fitness }
 
         //push
-        hists.push(cloneDeep(particles[0]))
+        hists.push(_cloneSolution(particles[0]))
 
         //bestSolution
-        bestSolution = { ps: cloneDeep(particles[0].ps), fitness: particles[0].fitness }
+        bestSolution = { ps: _cloneSolution(particles[0].ps), fitness: particles[0].fitness }
 
     }
 
@@ -241,12 +246,12 @@ async function omlPSO(dps, funFit, opt = {}) {
 
             //更新個體歷史最佳 BS
             if (particle.bs.fitness > particle.fitness) {
-                particle.bs = { ps: cloneDeep(particle.ps), fitness: particle.fitness }
+                particle.bs = { ps: _cloneSolution(particle.ps), fitness: particle.fitness }
             }
 
             //更新全域歷史最佳 GS
             if (gs.fitness > particle.fitness) {
-                gs = { ps: cloneDeep(particle.ps), fitness: particle.fitness }
+                gs = { ps: _cloneSolution(particle.ps), fitness: particle.fitness }
             }
         }
     }
@@ -254,16 +259,19 @@ async function omlPSO(dps, funFit, opt = {}) {
     //paramsGiven, 使用端給之超參數, 每代皆由此組params, 使funGenerationBefore之覆寫只及於該代
     let paramsGiven = { psoBeta, psoGamma, psoInertiaMin, ModeOutLimit, LocalSearchMethod }
 
-    //updateBest, 較目前最佳解更優者即記為最佳解, 並告知funGetBetter
-    let updateBest = (s, i) => {
+    //updateBest, 較目前最佳解更優者即記為最佳解, 並告知funGetBetter; 局部搜尋評估過而未回傳之更低者亦計入
+    let updateBest = async (s, i) => {
+        if (sLow !== null && sLow.fitness < s.fitness) {
+            s = sLow
+        }
         if (bestSolution.fitness > s.fitness) {
 
             //update
-            bestSolution = { ps: cloneDeep(s.ps), fitness: s.fitness }
+            bestSolution = { ps: _cloneSolution(s.ps), fitness: s.fitness }
 
             //funGetBetter
             if (isfun(funGetBetter)) {
-                funGetBetter(cloneDeep(bestSolution), i)
+                await funGetBetter(_cloneSolution(bestSolution), i)
             }
 
         }
@@ -326,7 +334,7 @@ async function omlPSO(dps, funFit, opt = {}) {
 
             //同步 gs: Immigration 重產隨機個體後 particles[0] 可能比 gs 好, 必須同步避免下代 runEvolution 用到 stale gs
             if (gs.fitness > particles[0].fitness) {
-                gs = { ps: cloneDeep(particles[0].ps), fitness: particles[0].fitness }
+                gs = { ps: _cloneSolution(particles[0].ps), fitness: particles[0].fitness }
             }
 
         }
@@ -338,7 +346,7 @@ async function omlPSO(dps, funFit, opt = {}) {
         let strategyLocalSearch = async () => {
 
             //依LocalSearchMethod分派局部搜尋(只傳 particles[0] 的 ps+fitness, 不傳整個 particle)
-            let currentBest = { ps: cloneDeep(particles[0].ps), fitness: particles[0].fitness }
+            let currentBest = { ps: _cloneSolution(particles[0].ps), fitness: particles[0].fitness }
             let s = await _localSearch(LocalSearchMethod, currentBest, dps, funFit, calcFitness, ModeOutLimit, { random })
 
             //check
@@ -352,14 +360,14 @@ async function omlPSO(dps, funFit, opt = {}) {
 
             //同步更新 gs
             if (gs.fitness > s.fitness) {
-                gs = { ps: cloneDeep(s.ps), fitness: s.fitness }
+                gs = { ps: _cloneSolution(s.ps), fitness: s.fitness }
             }
 
         }
         await strategyLocalSearch()
 
         //push history (對齊 .bas: hists 記錄 strategy 後之 final particles[0])
-        hists.push(cloneDeep(particles[0]))
+        hists.push(_cloneSolution(particles[0]))
 
         //iContinue (對齊 .bas: 反映 strategy 後之 final particles[0])
         if (fitnessLoop > particles[0].fitness) {
@@ -394,7 +402,7 @@ async function omlPSO(dps, funFit, opt = {}) {
         }
 
         //bestSolution, 於再搜尋之後才更新, 使其產生之較佳者亦計入(下一代即改寫各解); 再搜尋不變更particles[0], 故本代原有之最佳者仍在
-        updateBest(particles[0], i)
+        await updateBest(particles[0], i)
 
         //stopMode
         if (i >= Nl) {
@@ -425,7 +433,7 @@ async function omlPSO(dps, funFit, opt = {}) {
 
         //funEndLoop
         if (isfun(funEndLoop)) {
-            funEndLoop(cloneDeep(particles), cloneDeep(bestSolution), i)
+            await funEndLoop(_cloneSolution(particles), _cloneSolution(bestSolution), i)
         }
 
     }

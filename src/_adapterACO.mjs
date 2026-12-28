@@ -3,6 +3,7 @@ import { kNum, kObj, kFit, chkParams } from './_checkParam.mjs'
 import { kSchema, _copySchema } from './_validateDps.mjs'
 import _pickByWeights from './_pickByWeights.mjs'
 import _penalizeFitness from './_penalizeFitness.mjs'
+import { _indToParams, _paramsToInd } from './_schemaParams.mjs'
 import { _createPheromone, _updatePheromone } from './_pheromone.mjs'
 
 
@@ -25,7 +26,7 @@ import { _createPheromone, _updatePheromone } from './_pheromone.mjs'
 //
 //API:
 //  suggest()                     —抽一組 params 物件, 對應 omlACO 單一螞蟻路徑
-//  feedback(params, fitness)     —用 fitness 強化 params 對應之 pheromone 位置
+//  feedback(params, fitness)     —用 fitness 強化 params 對應之 pheromone 位置; 對應不到候選值之參數略過, 其餘照常更新
 //  getPheromones()               —讀目前 pheromone 二維陣列之複本 (除錯/觀察用); fitness 約 -709 以下使沉積值溢位後改為相對值, 只有同列之比例有意義
 //  getSchema()                   —讀目前 schema 之複本 (除錯/觀察用)
 //
@@ -50,24 +51,12 @@ function _adapterACO(schema, opt = {}) {
     //對每個 schema item 維護 pheromone 陣列(長度 = values 陣列長度)
     let pheromone = _createPheromone(schema.map((s) => s.values.length))
 
-    //idx → 實際值
-    let idxToValue = (s, idx) => {
-        return s.values[idx]
-    }
-
-    //實際值 → idx
-    let valueToIdx = (s, value) => {
-        return s.values.indexOf(value)
-    }
-
     return {
 
         //suggest, 按 pheromone 加權抽一組 params(對應 omlACO 之 runBehavior 單一螞蟻邏輯)
         suggest() {
 
-            let params = {}
-
-            schema.forEach((s, i) => {
+            let ind = schema.map((s, i) => {
 
                 let row = pheromone.values[i]
                 let pn = row.length
@@ -111,10 +100,10 @@ function _adapterACO(schema, opt = {}) {
                     }
                 }
 
-                params[s.name] = idxToValue(s, idx)
+                return idx
             })
 
-            return params
+            return _indToParams(schema, ind)
         },
 
         //feedback, 用本次 fitness 強化 params 對應之 pheromone(對應 omlACO 之 pheromoneUpdate)
@@ -137,8 +126,8 @@ function _adapterACO(schema, opt = {}) {
                 rPheromone = Math.exp(1 - fitness)
             }
 
-            //凸組合公式(對齊 omlACO 主版, 非 VB Support 版之累加公式)
-            _updatePheromone(pheromone, schema.map((s) => valueToIdx(s, params[s.name])), acoAlpha, fitness, rPheromone)
+            //凸組合公式(對齊 omlACO 主版, 非 VB Support 版之累加公式); 各參數之費洛蒙互不相依, 對應不到候選值之參數略過, 其餘照常更新
+            _updatePheromone(pheromone, _paramsToInd(schema, params), acoAlpha, fitness, rPheromone)
         },
 
         getPheromones: () => pheromone.values.map((row) => [...row]),

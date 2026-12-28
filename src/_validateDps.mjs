@@ -1,6 +1,47 @@
 import isPlainObj from 'wsemi/src/isPlainObj.mjs'
 import iseint from 'wsemi/src/iseint.mjs'
+import setOwnKey from 'wsemi/src/setOwnKey.mjs'
 import { kCustom, chkValue, kFit, kStr } from './_checkParam.mjs'
+import _cloneSolution from './_cloneSolution.mjs'
+
+
+//讀取拋錯之處置(規則帳本 R-PARAM-15): dps、schema、opt.initSolution 由使用端給之物件組成, 讀取其鍵、元素或長度可能拋錯(存取器、Proxy)
+//  - 以固定字串 `invalid <名稱>: must be readable` 回報(字樣同 _checkParam 之 opt 各鍵), 不外洩原錯誤
+//  - 判定是否為陣列即拋錯者(已撤銷之 Proxy)視為非陣列, 同一般物件之判定
+//  - 各鍵只讀一次, 檢測之值即使用之值
+
+
+//fail, 檢測不通過之回傳
+function fail(name, desc) {
+    return { ok: false, v: undefined, msg: `invalid ${name}: must be ${desc}` }
+}
+
+
+//tryRead, 執行讀取, 回傳 { ok, v }; 拋錯者 ok 為 false
+function tryRead(fn) {
+    try {
+        return { ok: true, v: fn() }
+    }
+    catch (err) {
+        return { ok: false, v: undefined }
+    }
+}
+
+
+//readArr, 檢測非空陣列並讀取其長度, 回傳 { ok, v, msg }, v為長度
+function readArr(arr, name) {
+    if (!tryRead(() => Array.isArray(arr)).v) {
+        return fail(name, 'a non-empty array')
+    }
+    let r = tryRead(() => arr.length)
+    if (!r.ok) {
+        return fail(name, 'readable')
+    }
+    if (!(r.v > 0)) {
+        return fail(name, 'a non-empty array')
+    }
+    return { ok: true, v: r.v, msg: '' }
+}
 
 
 //_validateDps, 檢測 dps 是否符合不變式, 回傳 { ok, v, msg }(同 _checkParam 之 chkValue)
@@ -19,35 +60,56 @@ import { kCustom, chkValue, kFit, kStr } from './_checkParam.mjs'
 //訊息不回顯輸入值(dspec §6), 僅含名稱與索引
 function _validateDps(dps, name = 'dps') {
 
-    if (!Array.isArray(dps) || dps.length === 0) {
-        return { ok: false, v: undefined, msg: `invalid ${name}: must be a non-empty array` }
+    let ra = readArr(dps, name)
+    if (!ra.ok) {
+        return ra
     }
 
     let vs = []
-    for (let i = 0; i < dps.length; i++) {
+    for (let i = 0; i < ra.v; i++) {
+        let ni = `${name}[${i}]`
 
-        let dp = dps[i]
+        let rdp = tryRead(() => dps[i])
+        if (!rdp.ok) {
+            return fail(ni, 'readable')
+        }
+        let dp = rdp.v
         if (!isPlainObj(dp)) {
-            return { ok: false, v: undefined, msg: `invalid ${name}[${i}]: must be a plain object` }
+            return fail(ni, 'a plain object')
         }
 
-        let values = dp.values
-        if (!Array.isArray(values) || values.length === 0) {
-            return { ok: false, v: undefined, msg: `invalid ${name}[${i}].values: must be a non-empty array` }
+        let rvs = tryRead(() => dp.values)
+        if (!rvs.ok) {
+            return fail(`${ni}.values`, 'readable')
+        }
+        let values = rvs.v
+        let rl = readArr(values, `${ni}.values`)
+        if (!rl.ok) {
+            return rl
         }
 
-        //n之判定為wsemi iseint(安全整數, 字串轉換後遺失精度者無效), 取值為Number(rn); 判定與取值用同一次讀取(dp.n)之值(其後之展開 { ...dp, n } 以此轉換值覆蓋n)
-        let rn = dp.n
+        //各可用值為任意值, 只確認可讀; 不複製陣列, 求解時仍讀使用端之陣列
+        if (!tryRead(() => values.forEach(() => {})).ok) {
+            return fail(`${ni}.values`, 'readable')
+        }
+
+        //n之判定為wsemi iseint(安全整數, 字串轉換後遺失精度者無效), 取值為Number(rn); 判定與取值用同一次讀取(dp.n)之值
+        let rrn = tryRead(() => dp.n)
+        if (!rrn.ok) {
+            return fail(`${ni}.n`, 'readable')
+        }
+        let rn = rrn.v
         if (!iseint(rn) || !(Number(rn) > 0)) {
-            return { ok: false, v: undefined, msg: `invalid ${name}[${i}].n: must be a positive integer` }
+            return fail(`${ni}.n`, 'a positive integer')
         }
         let n = Number(rn)
 
-        if (n !== values.length) {
-            return { ok: false, v: undefined, msg: `invalid ${name}[${i}].n: must equal the length of ${name}[${i}].values` }
+        if (n !== rl.v) {
+            return { ok: false, v: undefined, msg: `invalid ${ni}.n: must equal the length of ${ni}.values` }
         }
 
-        vs.push({ ...dp, n })
+        //只取宣告之鍵, 其餘不讀
+        vs.push({ values, n })
     }
 
     return { ok: true, v: vs, msg: '' }
@@ -58,22 +120,30 @@ function _validateDps(dps, name = 'dps') {
 //initSolution = { ps: [{ ind, value }, ...], fitness }
 //  ps          非空陣列(元素為本套件內部產生之結構, 不逐一檢測)
 //  fitness     適應函數值(kFit: 數字或數字字串, 另收+-Infinity), 轉換後使用
+//回傳之 v 為複本(見 _cloneSolution), 不改寫呼叫端之物件; 先複製再檢測, 使各層之讀取皆在此處
 function _validateInitSolution(v, name = 'opt.initSolution') {
 
     if (!isPlainObj(v)) {
-        return { ok: false, v: undefined, msg: `invalid ${name}: must be a plain object` }
+        return fail(name, 'a plain object')
     }
 
-    if (!Array.isArray(v.ps) || v.ps.length === 0) {
-        return { ok: false, v: undefined, msg: `invalid ${name}.ps: must be a non-empty array` }
+    let rc = tryRead(() => _cloneSolution(v))
+    if (!rc.ok) {
+        return fail(name, 'readable')
+    }
+    let s = rc.v
+
+    if (!Array.isArray(s.ps) || s.ps.length === 0) {
+        return fail(`${name}.ps`, 'a non-empty array')
     }
 
-    let r = chkValue(v.fitness, `${name}.fitness`, kFit)
+    let r = chkValue(s.fitness, `${name}.fitness`, kFit)
     if (!r.ok) {
         return r
     }
+    s.fitness = r.v
 
-    return { ok: true, v: { ...v, fitness: r.v }, msg: '' }
+    return { ok: true, v: s, msg: '' }
 }
 
 
@@ -90,35 +160,68 @@ function _copySchema(schema) {
 //  schema[i].values  非空陣列(元素為候選值, 任意值, 不檢)
 function _validateSchema(v, name = 'schema') {
 
-    if (!Array.isArray(v) || v.length === 0) {
-        return { ok: false, v: undefined, msg: `invalid ${name}: must be a non-empty array` }
+    let ra = readArr(v, name)
+    if (!ra.ok) {
+        return ra
     }
 
     let names = Object.create(null)
-    for (let i = 0; i < v.length; i++) {
+    let vs = []
+    for (let i = 0; i < ra.v; i++) {
+        let ni = `${name}[${i}]`
 
-        let s = v[i]
+        let rs = tryRead(() => v[i])
+        if (!rs.ok) {
+            return fail(ni, 'readable')
+        }
+        let s = rs.v
         if (!isPlainObj(s)) {
-            return { ok: false, v: undefined, msg: `invalid ${name}[${i}]: must be a plain object` }
+            return fail(ni, 'a plain object')
         }
 
-        let rn = chkValue(s.name, `${name}[${i}].name`, kStr)
+        let rsn = tryRead(() => s.name)
+        if (!rsn.ok) {
+            return fail(`${ni}.name`, 'readable')
+        }
+        let rn = chkValue(rsn.v, `${ni}.name`, kStr)
         if (!rn.ok) {
             return rn
         }
-        if (names[s.name] === true) {
-            return { ok: false, v: undefined, msg: `invalid ${name}[${i}].name: must be unique` }
+        if (names[rn.v] === true) {
+            return fail(`${ni}.name`, 'unique')
         }
-        names[s.name] = true
+        names[rn.v] = true
 
-        if (!Array.isArray(s.values) || s.values.length === 0) {
-            return { ok: false, v: undefined, msg: `invalid ${name}[${i}].values: must be a non-empty array` }
+        let rvs = tryRead(() => s.values)
+        if (!rvs.ok) {
+            return fail(`${ni}.values`, 'readable')
+        }
+        let rl = readArr(rvs.v, `${ni}.values`)
+        if (!rl.ok) {
+            return rl
+        }
+        let rc = tryRead(() => [...rvs.v])
+        if (!rc.ok) {
+            return fail(`${ni}.values`, 'readable')
         }
 
+        //其餘之鍵原樣保留(getSchema 會回傳), 依原鍵序
+        let known = { name: rn.v, values: rc.v }
+        let ro = tryRead(() => {
+            let o = {}
+            Reflect.ownKeys(s).filter((key) => Object.prototype.propertyIsEnumerable.call(s, key)).forEach((key) => {
+                setOwnKey(o, key, Object.prototype.hasOwnProperty.call(known, key) ? known[key] : s[key])
+            })
+            return { ...o, ...known }
+        })
+        if (!ro.ok) {
+            return fail(ni, 'readable')
+        }
+        vs.push(ro.v)
     }
 
     //回傳複本, 其後呼叫端改動原陣列不影響adapter
-    return { ok: true, v: _copySchema(v), msg: '' }
+    return { ok: true, v: vs, msg: '' }
 }
 
 

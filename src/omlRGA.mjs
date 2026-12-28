@@ -15,6 +15,7 @@ import _isSameSolution from './_isSameSolution.mjs'
 import _dynamicValue from './_dynamicValue.mjs'
 import _pickByWeights from './_pickByWeights.mjs'
 import _localSearch from './_localSearch.mjs'
+import _cloneSolution, { _keepLowest } from './_cloneSolution.mjs'
 import _penalizeFitness from './_penalizeFitness.mjs'
 import { _makeRandom } from './_random.mjs'
 // import randomIntsNdpRange from 'wsemi/src/randomIntsNdpRange.mjs'
@@ -44,21 +45,21 @@ function arrStd(arr) {
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p4.omlRGA.test.mjs Github}
  * @memberOf w-optimization
- * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列
+ * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值
  * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.Ng=10000] 輸入總世代數，預設10000，實際至多執行Ng+1代(序號0至Ng)，達上限而停止時stopNg為Ng。種類：有效數字，正整數
- * @param {Number|String} [opt.Np=40] 輸入族群個體數，預設40。種類：有效數字，正整數，且不得小於opt.rgaCrossover所需之最小個體數('DE2 Crossover'、'4P Crossover'與'4PB Crossover'為4，'DE1 Crossover'、'3P Crossover'與'3PB Crossover'為3，其餘為2)
+ * @param {Number|String} [opt.Np=40] 輸入族群個體數，預設40。種類：有效數字，正整數，且不得小於opt.rgaCrossover所需之最小個體數('DE2 Crossover'、'4P Crossover'與'4PB Crossover'為4，'DE1 Crossover'、'3P Crossover'與'3PB Crossover'為3，其餘為2)；opt.rgaSelection為'Roulette Wheel Selection'或'Ranking Selection'，或opt.rgaCrossover為'Guiding Function'時，每代耗時約與opt.Np之平方成正比，取大值前宜先估算
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數
  * @param {Number|String} [opt.NRepeat=1] 輸入最大再搜尋次數，預設1。種類：有效數字，正整數
- * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數，預設1000000。種類：有效數字，正整數
+ * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每代結束時才比對，初始族群與進行中之一代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數
  * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'
  * @param {Boolean} [opt.UseRepeat=true] 輸入是否使用再搜尋策略，預設true。種類：布林，只收true或false('true'、'n'、1等皆為無效)
  * @param {Boolean} [opt.UseImmigration=true] 輸入是否使用移民策略，預設true。種類：布林，說明同opt.UseRepeat
  * @param {String} [opt.LocalSearchMethod='NelderMead'] 輸入局部搜尋方法，預設'NelderMead'。種類：列舉字串，'None'(不做局部搜尋)、'Neighbor'、'TA'、'SA'、'OneGold'、'Gold'、'NelderMead'
- * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,世代序號)。種類：函數
- * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)。種類：函數
- * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，不需回傳。種類：函數
+ * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,世代序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測，惟覆寫rgaCrossover而其所需之最小個體數大於opt.Np時reject，字樣同opt.Np之檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
+ * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Number|String} [opt.rgaMutationRateStart=0.05] 輸入初始突變率，預設0.05。種類：有效數字
  * @param {Number|String} [opt.rgaMutationRateEnd=0.05] 輸入最終突變率，預設0.05。種類：有效數字
  * @param {Number|String} [opt.rgaMutationRateDynamic=0] 輸入動態突變率，預設0。種類：有效數字
@@ -175,13 +176,17 @@ async function omlRGA(dps, funFit, opt = {}) {
         'HS Crossover': 2,
         'Guiding Function': 2,
     }
+    let errMin = 'invalid opt.Np: must be at least the minimum required by opt.rgaCrossover'
     if (Np < crossoverNpMin[rgaCrossover]) {
-        return Promise.reject('invalid opt.Np: must be at least the minimum required by opt.rgaCrossover')
+        return Promise.reject(errMin)
     }
 
     let iRepeat = 0 //初始化再搜尋次數
     let iContinue = 0 //初始化現在連續世代數
     let iExecute = 0 //初始化核心分析次數
+
+    //sLow, 全部已評估者中適應值最小者之複本, 只供updateBest計入最佳解, 不參與搜尋過程
+    let sLow = null
 
     //calcFitness
     let calcFitness = async (_s, from) => {
@@ -195,6 +200,7 @@ async function omlRGA(dps, funFit, opt = {}) {
             ps: _s.ps,
             fitness: _penalizeFitness(f),
         }
+        sLow = _keepLowest(sLow, s)
         return s
     }
 
@@ -227,10 +233,10 @@ async function omlRGA(dps, funFit, opt = {}) {
         parents = sortBy(parents, 'fitness')
 
         //push
-        hists.push(cloneDeep(parents[0]))
+        hists.push(_cloneSolution(parents[0]))
 
         //bestSolution
-        bestSolution = cloneDeep(parents[0])
+        bestSolution = _cloneSolution(parents[0])
 
     }
 
@@ -658,7 +664,7 @@ async function omlRGA(dps, funFit, opt = {}) {
                 let i = _pickByWeights(rStd, R.rand())
                 let rIndex = iGF[i].map(v => v)
                 let n = _pickByWeights(rIndex, R.rand())
-                let s = cloneDeep(parents[k])
+                let s = _cloneSolution(parents[k])
                 s.ps[i].ind = parents[n].ps[i].ind
                 s.ps[i].value = parents[n].ps[i].value
                 childs.push(s)
@@ -753,14 +759,14 @@ async function omlRGA(dps, funFit, opt = {}) {
         }
         else if (rgaElitism === 'BestOne') {
             //用親代最佳取代子代最差, 因外部已先sortBy故最差在尾, 但親代最佳有可能超過子代全部成為最佳, 故外部仍須再sortBy
-            childs[Np - 1] = cloneDeep(parents[0])
+            childs[Np - 1] = _cloneSolution(parents[0])
             return childs
         }
         else if (rgaElitism === 'HalfPop') {
             //子代後半換成親代前半, 親代前半可能有更佳, 故外部仍須再sortBy
             let half = Math.floor(Np / 2)
             for (let k = half; k < Np; k++) {
-                childs[k] = cloneDeep(parents[k - half])
+                childs[k] = _cloneSolution(parents[k - half])
             }
             return childs
         }
@@ -782,16 +788,19 @@ async function omlRGA(dps, funFit, opt = {}) {
     //paramsGiven, 使用端給之超參數, 每代皆由此組params, 使funGenerationBefore之覆寫只及於該代
     let paramsGiven = { rgaSelection, rgaCrossover, rgaMutation, rgaElitism, ModeOutLimit, LocalSearchMethod }
 
-    //updateBest, 較目前最佳解更優者即記為最佳解, 並告知funGetBetter
-    let updateBest = (s, i) => {
+    //updateBest, 較目前最佳解更優者即記為最佳解, 並告知funGetBetter; 局部搜尋評估過而未回傳之更低者亦計入
+    let updateBest = async (s, i) => {
+        if (sLow !== null && sLow.fitness < s.fitness) {
+            s = sLow
+        }
         if (bestSolution.fitness > s.fitness) {
 
             //update
-            bestSolution = cloneDeep(s)
+            bestSolution = _cloneSolution(s)
 
             //funGetBetter
             if (isfun(funGetBetter)) {
-                funGetBetter(cloneDeep(bestSolution), i)
+                await funGetBetter(_cloneSolution(bestSolution), i)
             }
 
         }
@@ -818,6 +827,11 @@ async function omlRGA(dps, funFit, opt = {}) {
             })
             if (r && r.params) {
                 params = { ...params, ...r.params }
+            }
+
+            //覆寫後之rgaCrossover可能需要更多個體, 以入口之同一張表重檢
+            if (Np < crossoverNpMin[params.rgaCrossover]) {
+                return Promise.reject(errMin)
             }
         }
 
@@ -896,7 +910,7 @@ async function omlRGA(dps, funFit, opt = {}) {
         await strategyLocalSearch()
 
         //push (對齊 .bas: hists 記錄 strategy 後之 final children[0])
-        hists.push(cloneDeep(children[0]))
+        hists.push(_cloneSolution(children[0]))
 
         //iContinue (對齊 .bas: 反映 strategy 後之 final children[0])
         if (fitnessLoop > children[0].fitness) {
@@ -939,7 +953,7 @@ async function omlRGA(dps, funFit, opt = {}) {
         }
 
         //bestSolution, 於再搜尋之後才更新, 使其產生之較佳者亦計入(於本代停止者沒有下一代可反映); 再搜尋不變更children[0], 故本代原有之最佳者仍在
-        updateBest(children[0], i)
+        await updateBest(children[0], i)
 
         //stopMode
         if (i >= Ng) {
@@ -969,7 +983,7 @@ async function omlRGA(dps, funFit, opt = {}) {
         }
 
         //update parents
-        parents = cloneDeep(children)
+        parents = _cloneSolution(children)
 
     }
 

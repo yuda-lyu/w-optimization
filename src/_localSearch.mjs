@@ -4,7 +4,7 @@ import nelderMead from './nelderMead.mjs'
 import _discreteValue from './_discreteValue.mjs'
 import omlSA from './omlSA.mjs'
 import omlTA from './omlTA.mjs'
-import sdm from './sdm.mjs'
+import { _sdm } from './sdm.mjs'
 
 
 //_fitnessScale, 由現解之fitness推得局部搜尋SA之初始溫度、TA之初始門檻: fitness之5%, 至少為1
@@ -56,14 +56,14 @@ async function _localSearch(method, currentBest, dps, funFit, calcFitness, ModeO
     }
     else if (method === 'Neighbor' || method === 'OneGold' || method === 'Gold') {
 
-        let r = await sdm(dps, funFit, {
+        let r = await _sdm(dps, funFit, {
             sdmMode: method,
             ModeOutLimit,
             initSolution: currentBest,
             calcFitness,
             random: opt.random,
         })
-        return r.bestSolution
+        return r.sPath
     }
     else if (method === 'SA') {
 

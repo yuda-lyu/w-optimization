@@ -4,6 +4,7 @@ import { kModeOutLimit } from './_optDecl.mjs'
 import { kSchema, _copySchema } from './_validateDps.mjs'
 import _modifyParameter from './_modifyParameter.mjs'
 import _penalizeFitness from './_penalizeFitness.mjs'
+import { _indToParams, _paramsToInd } from './_schemaParams.mjs'
 
 
 //_adapterSA, Simulated Annealing meta-optimizer 工廠
@@ -60,20 +61,6 @@ function _adapterSA(schema, opt = {}) {
     let proposed = null //待 caller feedback 之鄰點 ind 向量, null 表示尚未進入 SA 主迴圈
     let bestEver = null
 
-    //indToParams: ind 向量 → params 物件
-    let indToParams = (ind) => {
-        let params = {}
-        schema.forEach((s, i) => {
-            params[s.name] = s.values[ind[i]]
-        })
-        return params
-    }
-
-    //paramsToInd: params 物件 → ind 向量, 不屬候選值者為 -1
-    let paramsToInd = (params) => {
-        return schema.map((s) => s.values.indexOf(params[s.name]))
-    }
-
     //pickNeighbor: 從 current.ind 隨機選一個變數 ±1, 對應 omlSA / omlTA 之 RandPickNeighbor
     let pickNeighbor = () => {
         let ind = [...current.ind]
@@ -92,11 +79,11 @@ function _adapterSA(schema, opt = {}) {
             if (current.fitness === null) {
                 //第 1 次: yield current (尚未算 fitness)
                 proposed = current.ind
-                return indToParams(current.ind)
+                return _indToParams(schema, current.ind)
             }
             //後續: 隨機鄰點
             proposed = pickNeighbor()
-            return indToParams(proposed)
+            return _indToParams(schema, proposed)
         },
 
         //feedback: 用 SA 接受機制更新 current(改善必接受+降溫; 惡化機率接受)
@@ -110,7 +97,7 @@ function _adapterSA(schema, opt = {}) {
             fitness = _penalizeFitness(cf.vs[1])
 
             //沒有待回饋之提案(未經 suggest 或重複 feedback)時, 由 params 反推其指標, 同 _adapterHS; 對應不到候選值者不更新狀態
-            let ind = proposed !== null ? proposed : paramsToInd(params)
+            let ind = proposed !== null ? proposed : _paramsToInd(schema, params)
             proposed = null
             if (ind.indexOf(-1) >= 0) {
                 return

@@ -1,6 +1,6 @@
 # 規則帳本:搜尋過程之數值與狀態
 
-本檔記搜尋過程(適應值、界限、費洛蒙、adapter 狀態、每代覆寫、輪數)之程式碼須長成什麼樣.輸入參數之檢測見 `rulebook_param.md`,隨機來源見 `rulebook_random.md`.
+本檔記搜尋過程(適應值、界限、最佳解、候選值、回呼、費洛蒙、adapter 狀態、每代覆寫、收斂判定、輪數)之程式碼須長成什麼樣.輸入參數之檢測見 `rulebook_param.md`,隨機來源見 `rulebook_random.md`.
 
 共通前提:**同一種子、有效輸入之結果不得改變**.使用端以固定種子重現既存結果,故修正只可影響「原本懸置、拋錯、回 `null` 或無限大」之情形,並以新舊對拍證明其餘逐位相同.固定種子之評估次數、最佳解與路徑雜湊由 `test/unit-seed-regression.test.mjs` 釘住(期望值取自 1.0.115;7 個 `oml*` 含各局部搜尋,與 `sdm` 之三種模式,共 35 組);該檔轉紅即表示既存結果已變,不得以重產期望值處理,須先取得裁示.R-BEST-01 為唯一例外:評估序列與停止不變,只有原本遺失之較佳者改為回傳.
 
@@ -10,11 +10,16 @@
 |---|---|---|
 | R-FIT-01 | 適應值為 `NaN`、`Infinity`、`-Infinity` 時一律視為最差,記為 `Infinity` 而繼續搜尋,不懸置、不拋錯.判定只在 `src/_penalizeFitness.mjs` 一處,於適應值進入演算法之各入口套用(站點全集見下);其後各處之比較與相減只會遇到有限數或 `Infinity`.非數字之回傳值(數字字串、`null`、`undefined`)不在本規則內,原樣使用 | `test/unit-fitness-worst.test.mjs` |
 | R-FIT-02 | 求最小值之初始最佳值用 `Infinity` 或第一個候選,不寫死界限(如 `1e20`);任何有效輸入皆取得到候選.沒有做過任何搜尋即結束者,最佳解為起點 | `test/unit-large-values.test.mjs` |
-| R-FIT-03 | 費洛蒙之建立與更新只在 `src/_pheromone.mjs`(`omlACO` 與 `_adapterACO` 共用).沉積值 `exp(1 - fitness)` 溢位時改存相對值(先減去最大指數再取指數),使有限之適應值不得到無限大之權重;未溢位者走原式,逐位不變.`_pickByWeights` 之權重總和為 `Infinity` 時先以最大權重正規化再挑 | `test/unit-pheromone.test.mjs` |
-| R-BEST-01 | 回傳之 `bestSolution` 為全部已評估者中適應值最小者(全為 `Infinity` 者除外).5 個族群演算法改寫 `bestSolution` 只經 `updateBest`,每代於再搜尋與強制探索之後、停止判斷之前呼叫一次(兩者不變更該代之最佳個體);`omlACO` 之 `Na` 為 1 時強制探索會取代該個體,故其前另呼叫一次.連續未更新次數以 `fitnessLoop`(每代再搜尋之前之最小值)比較,不以 `bestSolution` 比較,使評估序列與停止時機不受影響.新增會評估適應函數之步驟者,須排在該次 `updateBest` 之前 | `test/unit-best-of-all.test.mjs`(8 個函數各 200 題,`omlPSO` 1,500 題;評估次數與序列雜湊之期望值取自 1.0.116) |
+| R-FIT-03 | 費洛蒙之建立與更新只在 `src/_pheromone.mjs`(`omlACO` 與 `_adapterACO` 共用).沉積值 `exp(1 - fitness)` 溢位時改存相對值(先減去最大指數再取指數),使有限之適應值不得到無限大之權重;未溢位者走原式,逐位不變.`_pickByWeights` 之權重總和為 `Infinity` 時先以最大權重正規化再挑.更新率為 0,或各列皆對應不到候選者,不改變任何狀態(含尺度 `logScale`) | `test/unit-pheromone.test.mjs` |
+| R-BEST-01 | 回傳之 `bestSolution` 為全部已評估者中適應值最小者(全為 `Infinity` 者除外).5 個族群演算法改寫 `bestSolution` 只經 `updateBest`,每代於再搜尋與強制探索之後、停止判斷之前呼叫一次(兩者不變更該代之最佳個體);`omlACO` 之 `Na` 為 1 時強制探索會取代該個體,故其前另呼叫一次.連續未更新次數以 `fitnessLoop`(每代再搜尋之前之最小值)比較,不以 `bestSolution` 比較,使評估序列與停止時機不受影響.新增會評估適應函數之步驟者,須排在該次 `updateBest` 之前.**是否被採用無關**:①5 個族群演算法與 `sdm` 於 `calcFitness` 內以 `_keepLowest` 記下已評估之最小者(`sLow`),更新最佳解時一併比較,補計局部搜尋未走到之較低鄰點(多個鄰點之改善量相同者);嚴格較低者才改取 `sLow`,同值者仍取族群或路徑中之一者;`_localSearch.mjs` 用 `_sdm` 之路徑終點而不用補計後之最佳解,使後續序列不變.②`omlTA` 之門檻為負時,未被採用之較佳鄰點計入最佳解,連續未更新次數仍以現解歷來之最小值(`fitnessLoop`)計.`omlSA` 之改善必採用,無此情形 | `test/unit-best-of-all.test.mjs`(8 個函數各 200 題,`omlPSO` 1,500 題;評估次數與序列雜湊之期望值取自 1.0.116)、`test/unit-best-rejected.test.mjs`(負門檻、多數點不可行、最小值不只一點之題;雜湊與所選之點取自 1.0.117)、`test/unit-callback-await.test.mjs`(`funEndLoop` 之 `best` 於同一輪更新) |
+| R-VALUE-01 | 候選值可為任意值,一律維持 `dps[i].values[ind]` 之同一參照,不複製:解之複製只經 `src/_cloneSolution.mjs`(複製結構而不複製鍵 `value` 之值),不得對解用 `cloneDeep`.`opt.initSolution` 之 `value` 以 `_takeValues` 依 `ind` 自 `dps` 取 | `test/unit-value-identity.test.mjs` |
+| R-CALLBACK-01 | 使用端之回呼(`funGetBetter`、`funEndLoop`、`funGenerationBefore`、`funGenerationAfter`)一律 `await` 後才繼續,拋錯或拒絕即整次以同一原因拒絕;交給回呼者為複本(候選值除外),回呼改寫所收到之物件不影響搜尋.`funGetBetter` 之第 2 引數為該輪之序號(自 0 起) | `test/unit-callback-await.test.mjs`、`unit-value-identity` |
 | R-ADAPTER-01 | 4 個 adapter 自留 `schema` 之複本(`_validateSchema` 回傳者),`getSchema`、`getPheromones`、`getMemory`、`getCurrent`、`getBestEver` 回複本;外部改動不影響內部狀態.候選值本身不複製(維持同一參考,`params` 之反查以同值判定) | `test/unit-adapter-state.test.mjs` |
-| R-ADAPTER-02 | `_adapterSA`、`_adapterTA` 之 `feedback` 沒有待回饋之提案(未經 `suggest`,或重複呼叫)時,由 `params` 反推指標並走一般之接受判定;對應不到候選值者不更新狀態.`bestEver` 只會變好 | 同上 |
+| R-ADAPTER-02 | `_adapterSA`、`_adapterTA` 之 `feedback` 沒有待回饋之提案(未經 `suggest`,或重複呼叫)時,由 `params` 反推指標並走一般之接受判定;對應不到候選值者不更新狀態,`_adapterHS` 亦同;`_adapterACO` 各參數之費洛蒙互不相依,只略過對應不到之參數.`bestEver` 只會變好,為全部已回饋者中最小者(`_adapterTA` 含因負門檻而未採用者) | 同上、`test/unit-best-rejected.test.mjs` |
+| R-ADAPTER-03 | `params` 之鍵名由使用端決定,可與 `Object.prototype` 之成員同名:指標與 `params` 之互轉只經 `src/_schemaParams.mjs`,寫入用 wsemi `setOwnKey`,讀取只認自有鍵 | `test/unit-adapter-state.test.mjs` |
 | R-GEN-01 | `funGenerationBefore` 回傳之覆寫只及於該代:每代之 `params` 由使用端給之超參數(`paramsGiven`)與該代之動態值重新組成,不以上一代覆寫後之變數為底 | `test/unit-generation-before.test.mjs` |
+| R-GEN-02 | 覆寫後以與入口同一張下限表、同一則訊息(`errMin`)重檢族群大小,不足者於該代評估之前拒絕.可覆寫之鍵與相依見下表;新增可覆寫之鍵而與他鍵相依者須補入重檢 | `test/unit-override-min.test.mjs` |
+| R-GOLDEN-01 | `goldenSection` 有無結果以區間是否收斂判定,不以迭代次數判定;收斂區間之內點適應值非數字(含 `NaN`)者,或起始範圍之寬度超出數值上限而位置為 `NaN` 者為 `null`.`y` 為兩內點適應值之平均而非 `x` 處之值(只寫明,改動會改變下游既有結果).呼叫端須處理 `null`:`goldenSectionLiberate` 照回 `null`,`limitBFGS` 以固定字串拒絕 | `test/unit-golden-result.test.mjs` |
 | R-LOOP-01 | 各函數之迭代上限與實際執行之輪數以下表為準,只寫明而不更動程式(改動會改變固定種子之結果).JSDoc、README〈Iteration limits〉與本表須一致 | `test/unit-loop-counts.test.mjs` |
 
 ## 各函數之輪數(R-LOOP-01)
@@ -25,13 +30,26 @@
 | `omlDE`、`omlRGA` | `Ng` | N + 1 代(序號 0 至 N) | resolve,`stopNg` 為 N |
 | `omlHS` | `Ni` | N + 1 次(序號 0 至 N) | resolve,`stopNi` 為 N |
 | `omlTA` | `Nl` | N 輪(序號 0 至 N - 1;門檻陣列之長度為 N) | resolve,`stopNl` 為 N |
-| `goldenSection` | `maxIterations` | 縮減區間 N - 1 次 | resolve `null` |
+| `goldenSection` | `maxIterations` | 縮減區間 N - 1 次 | 區間未收斂者 resolve `null`,已收斂者 resolve 結果(R-GOLDEN-01) |
 | `binarySearch` | `maxIterations` | 檢查 N 輪 | 回 `null` |
 | `nelderMead` | `maxIterations` | N 輪 | resolve 當時之最佳點 |
 | `limitBFGS` | `maxIterations` | 方向搜尋 N + 2 次 | reject |
 | `cobyla` | `maxIterations` | 評估 N 次 | reject |
 
-`funEndLoop` 於停止之那一輪不呼叫;`funGenerationBefore` 與 `funGenerationAfter` 每代皆呼叫.`hists` 另含初始一筆.
+`funEndLoop` 於停止之那一輪不呼叫;`funGenerationBefore` 與 `funGenerationAfter` 每代皆呼叫.`hists` 另含初始一筆.`opt.NCore` 只於每輪(每代)結束時比對,不中途截斷,實際評估次數會超過(JSDoc 與 README 已寫明,程式不改).
+
+## `funGenerationBefore` 可覆寫之鍵(R-GEN-01、R-GEN-02)
+
+| 函數 | 可覆寫之鍵 | 與他鍵之相依 | 重檢 |
+|---|---|---|---|
+| `omlDE` | `deCrossoverFactor`、`deF`、`deLanda`、`deMutation`、`ModeOutLimit`、`LocalSearchMethod` | `Np` ≥ `deMutation` 所需 | 每代 |
+| `omlRGA` | `rgaMutationRate`、`rgaSelection`、`rgaCrossover`、`rgaMutation`、`rgaElitism`、`ModeOutLimit`、`LocalSearchMethod` | `Np` ≥ `rgaCrossover` 所需 | 每代 |
+| `omlHS` | `hsHMCR`、`hsPAR`、`hsHMC`、`hsPA`、`ModeOutLimit`、`LocalSearchMethod` | `Ns` ≥ `hsHMC` 所需 | 每代 |
+| `omlPSO` | `psoC1`、`psoC2`、`psoBeta`、`psoGamma`、`psoInertiaMin`、`ModeOutLimit`、`LocalSearchMethod` | 無 | 不需 |
+| `omlACO` | `acoExploitationRate`、`acoAlpha`、`acoRo`、`ModeOutLimit`、`LocalSearchMethod` | 無 | 不需 |
+| `omlSA`、`omlTA` | 無此回呼 | | |
+
+族群大小(`Np`、`Ns`、`Na`)不可覆寫.覆寫值本身之種類不檢(`rulebook_param.md`〈已知不修〉1).
 
 ## 站點全集與盤點指令(可重跑)
 
@@ -44,8 +62,21 @@ git grep -n --untracked -E "\b1e[0-9]{2,}\b|\b32768\b|, 10000\), psoInertiaMin" 
 git grep -n --untracked -E "_(create|update)Pheromone\(" -- src ":!src/_pheromone.mjs"
 # R-ADAPTER-01 schema 之複本(預期: 4 個 adapter 各取 c.vs[0] 一次、getSchema 各回複本一次)
 git grep -n --untracked -E "schema = c\.vs\[0\]|_copySchema\(schema\)" -- "src/_adapter*.mjs"
-# R-BEST-01 最佳解之更新(預期: omlACO 8 行, 其餘 4 個各 7 行, 各含註解 2 行)
-git grep -n --untracked -E "updateBest|fitnessLoop" -- src
+# R-BEST-01 最佳解之更新(預期: omlACO 9 行, 其餘 4 個族群演算法各 8 行, omlTA 4 行, 各含註解)
+git grep -c --untracked -E "updateBest|fitnessLoop" -- src
+# R-BEST-01 已評估之最小者(預期 7 處: 5 個族群演算法之 calcFitness 各 1、sdm 之內建與注入之 calcFitness 各 1)
+git grep -n --untracked "= _keepLowest(" -- src
+# R-VALUE-01 解之複製(預期 cloneDeep( 11 處, 皆非解: limitBFGS 之初始變數組 1、族群演算法交給回呼之超參數 params 各 2)
+git grep -n --untracked "cloneDeep(" -- src
+# R-VALUE-01 initSolution 之取值(預期 3 處: omlSA、omlTA、sdm)
+git grep -n --untracked "= _takeValues(" -- src
+# R-CALLBACK-01 回呼之呼叫(預期第一式 21 處, 第二式即未等待者 0 處)
+git grep -n --untracked -E "fun(GetBetter|EndLoop|GenerationBefore|GenerationAfter)\(" -- src
+git grep -n --untracked -E "fun(GetBetter|EndLoop|GenerationBefore|GenerationAfter)\(" -- src | grep -v await
+# R-GEN-02 下限之檢測(預期 6 處: omlDE、omlRGA、omlHS 之入口與每代各 1)
+git grep -n --untracked "Promise.reject(errMin)" -- src
+# R-ADAPTER-03 params 之互轉(預期 11 處, 皆在 4 個 adapter)
+git grep -n --untracked -E "_indToParams\(|_paramsToInd\(" -- src ":!src/_schemaParams.mjs"
 # R-GEN-01 每代由使用端之超參數重組(預期: omlRGA、omlHS、omlPSO、omlACO 各宣告 1 次、展開 1 次; omlDE 以區域變數達成同一結果)
 git grep -n --untracked "paramsGiven" -- src
 ```

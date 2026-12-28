@@ -18,10 +18,16 @@ function _createPheromone(ns) {
 
 //_updatePheromone, 以沉積值更新各列之指定節點, 直接改寫 pheromone
 //  inds       各列之節點索引, 不在範圍內者略過
-//  rRatio     更新率
+//  rRatio     更新率, 為 0 者不改變任何狀態(含 logScale)
 //  fitness    已經 _penalizeFitness 之適應函數值
 //  deposit    依 fitness 算得之沉積值(兩個呼叫端之算式捨入不同, 故由呼叫端算)
 function _updatePheromone(pheromone, inds, rRatio, fitness, deposit) {
+
+    //沒有任何值會改變者直接結束, 否則僅改尺度會使其後正常之沉積下溢為0
+    let isInRow = (ind, i) => ind >= 0 && ind < pheromone.values[i].length
+    if (rRatio === 0 || !inds.some(isInRow)) {
+        return
+    }
 
     if (pheromone.logScale !== 0 || deposit === Infinity) {
 
@@ -39,8 +45,8 @@ function _updatePheromone(pheromone, inds, rRatio, fitness, deposit) {
     }
 
     inds.forEach((ind, i) => {
-        let row = pheromone.values[i]
-        if (ind >= 0 && ind < row.length) {
+        if (isInRow(ind, i)) {
+            let row = pheromone.values[i]
             row[ind] = (1 - rRatio) * row[ind] + rRatio * deposit
         }
     })
