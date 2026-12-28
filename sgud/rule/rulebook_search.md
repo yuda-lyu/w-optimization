@@ -2,7 +2,7 @@
 
 本檔記搜尋過程(適應值、界限、費洛蒙、adapter 狀態、每代覆寫、輪數)之程式碼須長成什麼樣.輸入參數之檢測見 `rulebook_param.md`,隨機來源見 `rulebook_random.md`.
 
-共通前提:**同一種子、有效輸入之結果不得改變**.使用端以固定種子重現既存結果,故修正只可影響「原本懸置、拋錯、回 `null` 或無限大」之情形,並以新舊對拍證明其餘逐位相同.固定種子之評估次數、最佳解與路徑雜湊由 `test/unit-seed-regression.test.mjs` 釘住(期望值取自 1.0.115;7 個 `oml*` 含各局部搜尋,與 `sdm` 之三種模式,共 35 組);該檔轉紅即表示既存結果已變,不得以重產期望值處理,須先取得裁示.
+共通前提:**同一種子、有效輸入之結果不得改變**.使用端以固定種子重現既存結果,故修正只可影響「原本懸置、拋錯、回 `null` 或無限大」之情形,並以新舊對拍證明其餘逐位相同.固定種子之評估次數、最佳解與路徑雜湊由 `test/unit-seed-regression.test.mjs` 釘住(期望值取自 1.0.115;7 個 `oml*` 含各局部搜尋,與 `sdm` 之三種模式,共 35 組);該檔轉紅即表示既存結果已變,不得以重產期望值處理,須先取得裁示.R-BEST-01 為唯一例外:評估序列與停止不變,只有原本遺失之較佳者改為回傳.
 
 ## 規則
 
@@ -11,6 +11,7 @@
 | R-FIT-01 | 適應值為 `NaN`、`Infinity`、`-Infinity` 時一律視為最差,記為 `Infinity` 而繼續搜尋,不懸置、不拋錯.判定只在 `src/_penalizeFitness.mjs` 一處,於適應值進入演算法之各入口套用(站點全集見下);其後各處之比較與相減只會遇到有限數或 `Infinity`.非數字之回傳值(數字字串、`null`、`undefined`)不在本規則內,原樣使用 | `test/unit-fitness-worst.test.mjs` |
 | R-FIT-02 | 求最小值之初始最佳值用 `Infinity` 或第一個候選,不寫死界限(如 `1e20`);任何有效輸入皆取得到候選.沒有做過任何搜尋即結束者,最佳解為起點 | `test/unit-large-values.test.mjs` |
 | R-FIT-03 | 費洛蒙之建立與更新只在 `src/_pheromone.mjs`(`omlACO` 與 `_adapterACO` 共用).沉積值 `exp(1 - fitness)` 溢位時改存相對值(先減去最大指數再取指數),使有限之適應值不得到無限大之權重;未溢位者走原式,逐位不變.`_pickByWeights` 之權重總和為 `Infinity` 時先以最大權重正規化再挑 | `test/unit-pheromone.test.mjs` |
+| R-BEST-01 | 回傳之 `bestSolution` 為全部已評估者中適應值最小者(全為 `Infinity` 者除外).5 個族群演算法改寫 `bestSolution` 只經 `updateBest`,每代於再搜尋與強制探索之後、停止判斷之前呼叫一次(兩者不變更該代之最佳個體);`omlACO` 之 `Na` 為 1 時強制探索會取代該個體,故其前另呼叫一次.連續未更新次數以 `fitnessLoop`(每代再搜尋之前之最小值)比較,不以 `bestSolution` 比較,使評估序列與停止時機不受影響.新增會評估適應函數之步驟者,須排在該次 `updateBest` 之前 | `test/unit-best-of-all.test.mjs`(8 個函數各 200 題,`omlPSO` 1,500 題;評估次數與序列雜湊之期望值取自 1.0.116) |
 | R-ADAPTER-01 | 4 個 adapter 自留 `schema` 之複本(`_validateSchema` 回傳者),`getSchema`、`getPheromones`、`getMemory`、`getCurrent`、`getBestEver` 回複本;外部改動不影響內部狀態.候選值本身不複製(維持同一參考,`params` 之反查以同值判定) | `test/unit-adapter-state.test.mjs` |
 | R-ADAPTER-02 | `_adapterSA`、`_adapterTA` 之 `feedback` 沒有待回饋之提案(未經 `suggest`,或重複呼叫)時,由 `params` 反推指標並走一般之接受判定;對應不到候選值者不更新狀態.`bestEver` 只會變好 | 同上 |
 | R-GEN-01 | `funGenerationBefore` 回傳之覆寫只及於該代:每代之 `params` 由使用端給之超參數(`paramsGiven`)與該代之動態值重新組成,不以上一代覆寫後之變數為底 | `test/unit-generation-before.test.mjs` |
@@ -43,6 +44,8 @@ git grep -n --untracked -E "\b1e[0-9]{2,}\b|\b32768\b|, 10000\), psoInertiaMin" 
 git grep -n --untracked -E "_(create|update)Pheromone\(" -- src ":!src/_pheromone.mjs"
 # R-ADAPTER-01 schema 之複本(預期: 4 個 adapter 各取 c.vs[0] 一次、getSchema 各回複本一次)
 git grep -n --untracked -E "schema = c\.vs\[0\]|_copySchema\(schema\)" -- "src/_adapter*.mjs"
+# R-BEST-01 最佳解之更新(預期: omlACO 8 行, 其餘 4 個各 7 行, 各含註解 2 行)
+git grep -n --untracked -E "updateBest|fitnessLoop" -- src
 # R-GEN-01 每代由使用端之超參數重組(預期: omlRGA、omlHS、omlPSO、omlACO 各宣告 1 次、展開 1 次; omlDE 以區域變數達成同一結果)
 git grep -n --untracked "paramsGiven" -- src
 ```

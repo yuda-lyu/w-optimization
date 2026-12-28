@@ -50,7 +50,7 @@ import { _makeRandom } from './_random.mjs'
  * @param {Number|String} [opt.acoRoEnd=0.1] 輸入最終區域費洛蒙更新係數，預設0.1。種類：有效數字
  * @param {Number|String} [opt.acoRoDynamic=0] 輸入動態區域費洛蒙更新係數，預設0。種類：有效數字
  * @param {Function} [opt.random] 輸入亂數產生函數，須回傳[0,1)之數字(同Math.random之約定，回傳值不檢測)。給了則該次呼叫之一切隨機取值(含初始族群、各螞蟻之選點、移民、再搜尋、強制探索、局部搜尋)皆只經它，同題同選項同序列即得同結果(含適應函數被呼叫之序列)，同一函數勿同時交給多個進行中之呼叫；未給(undefined或null)則用Math.random(取整數時用wsemi之randomIntRange)。種類：函數
- * @returns {Promise} 回傳Promise，resolve為結果物件，含鍵值bestSolution,hists,stopMode,stopNl,stopIteration(值同stopNl，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
+ * @returns {Promise} 回傳Promise，resolve為結果物件，含鍵值bestSolution(全部已評估者中適應值最小者),hists,stopMode,stopNl,stopIteration(值同stopNl，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  */
 async function omlACO(dps, funFit, opt = {}) {
     //Ant Colony Optimization, 蟻群最佳化
@@ -252,6 +252,24 @@ async function omlACO(dps, funFit, opt = {}) {
     //paramsGiven, 使用端給之超參數, 每代皆由此組params, 使funGenerationBefore之覆寫只及於該代
     let paramsGiven = { ModeOutLimit, LocalSearchMethod }
 
+    //updateBest, 較目前最佳解更優者即記為最佳解, 並告知funGetBetter
+    let updateBest = (s, i) => {
+        if (bestSolution.fitness > s.fitness) {
+
+            //update
+            bestSolution = cloneDeep(s)
+
+            //funGetBetter
+            if (isfun(funGetBetter)) {
+                funGetBetter(cloneDeep(bestSolution), i)
+            }
+
+        }
+    }
+
+    //fitnessLoop, 各代於再搜尋與強制探索之前之最小適應值, 供計算連續未更新次數; 不以bestSolution比較, 使兩者所得之較佳者計入最佳解後, 固定種子之評估序列與停止時機不變
+    let fitnessLoop = bestSolution.fitness
+
     //搜尋
     let i = -1
     while (true) {
@@ -328,16 +346,9 @@ async function omlACO(dps, funFit, opt = {}) {
         hists.push(cloneDeep(ants[0]))
 
         //bestSolution (對齊 .bas: bestSolution / iContinue 反映 strategy 後之 final ants[0])
-        if (bestSolution.fitness > ants[0].fitness) {
-
-            //update
-            bestSolution = cloneDeep(ants[0])
-
-            //funGetBetter
-            if (isfun(funGetBetter)) {
-                funGetBetter(cloneDeep(bestSolution), i)
-            }
-
+        updateBest(ants[0], i)
+        if (fitnessLoop > ants[0].fitness) {
+            fitnessLoop = ants[0].fitness
             iContinue = 0
         }
         else {
@@ -373,6 +384,9 @@ async function omlACO(dps, funFit, opt = {}) {
             ants = sortBy(ants, 'fitness')
 
         }
+
+        //再搜尋或強制探索產生之較佳者亦計入最佳解: 下一代即改寫各解, 不於此計入則遺失; Na為1時強制探索會取代ants[0], 故其前亦須更新一次
+        updateBest(ants[0], i)
 
         //stopMode
         if (i >= Nl) {
