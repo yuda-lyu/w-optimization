@@ -45,7 +45,11 @@
 - **對應測試**:`test/unit-fitness-worst`、`unit-large-values`、`unit-adapter-state`、`unit-pheromone`、`unit-generation-before`、`unit-loop-counts`、`unit-best-of-all`、`unit-best-rejected`、`unit-value-identity`、`unit-callback-await`、`unit-override-min`、`unit-golden-result`;固定種子之結果由 `unit-seed-regression` 釘住(期望值取自 1.0.115).
 - **對外行為變化**:見 README〈Breaking changes〉「version after 1.0.115」「version after 1.0.116」「version after 1.0.117」三節.
 
-### 最近一次驗證(op1853,2026-12-29,外審發現之修正輪)
+### 最近一次驗證(2026-12-31,版本晚於 1.0.118)
+
+- 外審兩條:費洛蒙改尺度之倍數分兩次乘(R-FIT-03)、`setpBracket` 於圍住最小值之同一輪步長溢位時回結果;新增 3 案,前者對修前 `src` 轉紅.
+
+### op1853(2026-12-29,外審發現之修正輪)
 
 - `npm test`(並行)1516 passing、0 failing(新增 6 個測試檔,擴充 `unit-adapter-state`、`unit-pheromone`、`unit-random-coverage`);`eslint src test --ext .mjs` 無錯誤.
 - 修前紅:新增與擴充之 8 個檔 328 案對 1.0.117 之 `src` 紅 175,其餘為行為保持與現況釘住;39 處修正逐一改回皆轉紅.另補 `goldenSection` 起始範圍寬度溢位者回 `null`(修前為 `x: NaN`).

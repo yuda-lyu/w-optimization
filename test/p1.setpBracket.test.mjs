@@ -93,4 +93,22 @@ describe('setpBracket', function() {
         assert.strict.deepEqual(rr, rt)
     })
 
+    //spec(JSDoc @returns): 步長增長至非有限數而仍未圍住最小值時才為 null; 同一輪已圍住者回結果
+    it('returns the bracket when the step overflows in the very round that enclosed the minimum', async function() {
+        assert.strict.deepEqual(await setpBracket((x) => x * x, 0, { delta: 0.1, dxR: 1e308 }), {
+            count: 3,
+            bounded: true,
+            min: -0.1,
+            max: 0.1,
+            guess: 0,
+            fMin: 0.1 * 0.1,
+            fMax: 0.1 * 0.1,
+            fGuess: 0,
+        })
+    })
+
+    it('returns null when the step overflows before the minimum is enclosed', async function() {
+        assert.strict.equal(await setpBracket((x) => x, 0, { delta: 10, dxR: 1e308 }), null)
+    })
+
 })

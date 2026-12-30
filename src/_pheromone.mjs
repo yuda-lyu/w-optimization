@@ -36,8 +36,9 @@ function _updatePheromone(pheromone, inds, rRatio, fitness, deposit) {
 
         //超過目前尺度可表示之範圍, 改以本次指數為尺度
         if (Math.exp(logDeposit - pheromone.logScale) === Infinity) {
-            let r = Math.exp(pheromone.logScale - logDeposit)
-            pheromone.values = pheromone.values.map((row) => row.map((v) => v * r))
+            //倍數分兩次乘: 一次乘者倍數本身會先下溢, 而使縮放後仍可表示之值成為 0 或失去有效位
+            let r = Math.exp((pheromone.logScale - logDeposit) / 2)
+            pheromone.values = pheromone.values.map((row) => row.map((v) => v * r * r))
             pheromone.logScale = logDeposit
         }
 

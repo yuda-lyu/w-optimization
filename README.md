@@ -522,5 +522,12 @@ With a fixed `opt.random` (or a fixed `Math.random`) and ordinary input, the res
 | `omlACO` / `_adapterACO` with an update rate of `0` | the scale of the pheromone could change, and later deposits could become `0` | nothing is changed | nothing |
 | `dps`, `schema` or `opt.initSolution` that throws when it is read (an accessor that throws, a Proxy) | the thrown error came out as it was | `invalid dps[0].values: must be readable` and the like, through the usual failure channel | nothing, unless the error is compared |
 
+### Deposits that differ greatly, and a step that overflows (version after 1.0.118)
+
+| Call | Before | Now | What to do |
+|---|---|---|---|
+| `omlACO` / `_adapterACO` when the fitness goes from about `-708` to about `-750` or lower | the pheromone left before could become `0` or lose digits although its ratio to the new one can still be expressed | it keeps the ratio `exp(difference)` | nothing |
+| `setpBracket` whose step overflows in the very round that enclosed the minimum | `null` | the bracket that was found | nothing |
+
 ## Documentation
 To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-optimization/global.html).

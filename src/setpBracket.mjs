@@ -150,8 +150,8 @@ async function setpBracket(fun, x, opt = {}) {
         }
         // console.log('dx', dx)
 
-        //check
-        if (!isFinite(dx)) {
+        //check, 已圍住最小值者不受步長影響
+        if (!bounded && !isFinite(dx)) {
             return null
         }
 

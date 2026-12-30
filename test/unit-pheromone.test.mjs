@@ -93,6 +93,16 @@ describe('_updatePheromone', function() {
         }
     })
 
+    //spec(P3): 適應值差使縮放倍數本身小到 0 或次正規數, 而縮放後之值仍可表示者, 比例不變
+    it('the ratio also holds when the rescale factor itself underflows', function() {
+        for (let [fa, fb] of [[-708, -750], [-708, -745], [-700, -720], [-708, -1300]]) {
+            let v = feed([fa, fb], 1)
+            assert.equal(v[1], 1)
+            assert.ok(Math.abs(Math.log(v[0]) - (fb - fa)) < 1e-9, `${fa}, ${fb}: ${v[0]}`)
+        }
+        assert.deepEqual(feed([-708, -3000], 1), [0, 1])
+    })
+
     //spec(P3): 改存相對值後, 適應值不小於 1 者之沉積值(1 / f)亦在同一尺度
     it('a fitness of 1 or more keeps its place after the rescale', function() {
         let v = feed([-710, 2, 8], 0.5)
