@@ -17,7 +17,7 @@ import { declGoldenSection } from './_optDecl.mjs'
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.minTolerance=1e-8] 輸入最小收斂門檻值，預設1e-8。種類：有效數字，正數
  * @param {Number|String} [opt.maxIterations=100] 輸入最大迭代次數，預設100，實際至多縮減區間maxIterations-1次。種類：有效數字，正整數
- * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值：x為收斂區間之中點時，y為該區間兩內點適應值之平均而不是x處之適應值，需要x處之值者自行以x再計算一次；x為起訖端點時，y為該端點之適應值。達opt.maxIterations而區間寬度仍大於opt.minTolerance，或適應函數於收斂區間之內點回傳非數字(含NaN)時resolve為null；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
+ * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值：x為收斂區間之中點時，y為該區間兩內點適應值之平均而不是x處之適應值，需要x處之值者自行以x再計算一次；x為起訖端點時，y為該端點之適應值。達opt.maxIterations而區間寬度仍大於opt.minTolerance，或適應函數於收斂區間之內點回傳非數字(含NaN)，或xU減xL之寬度超出數值上限而算不出位置時resolve為null；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  * @example
  *
  * async function test() {
@@ -106,12 +106,14 @@ async function goldenSection(fun, xL, xU, opt = {}) {
     }
 
     //update xF, fF, fF為兩內點適應值之平均而非xF處之適應值(不另評估, 改動會改變既有結果)
-    xF = 0.5 * (xU + xL)
-    fF = 0.5 * (f1 + f2)
+    let xS = xU + xL
+    xF = Number.isFinite(xS) ? 0.5 * xS : 0.5 * xU + 0.5 * xL //兩端皆有限而其和溢位者改以各半相加; 和為有限數者維持原式, 結果逐位不變
+    let fS = f1 + f2
+    fF = Number.isFinite(fS) ? 0.5 * fS : 0.5 * f1 + 0.5 * f2 //同xF; 適應值本身為無限大者兩式結果相同
     // console.log('xF', xF, 'fF', fF)
 
-    //check, 有無結果以是否收斂判定而不以迭代次數判定(恰於最後一次允許之縮減收斂者亦為收斂); 兩內點之適應值須為數字, isNumber不擋NaN故另以平均判定; 起始範圍之寬度溢位時xF為NaN, 亦無結果
-    if (!isNumber(f2) || !isNumber(f1) || Number.isNaN(fF) || Number.isNaN(xF) || !isConverged()) {
+    //check, 有無結果以是否收斂判定而不以迭代次數判定(恰於最後一次允許之縮減收斂者亦為收斂); 兩內點之適應值須為數字, isNumber不擋NaN故另以平均判定; 起始範圍之寬度溢位時xF不是有限數, 亦無結果
+    if (!isNumber(f2) || !isNumber(f1) || Number.isNaN(fF) || !Number.isFinite(xF) || !isConverged()) {
         return null
     }
 

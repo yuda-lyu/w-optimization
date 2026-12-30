@@ -28,16 +28,19 @@ function tryRead(fn) {
 }
 
 
-//readArr, 檢測非空陣列並讀取其長度, 回傳 { ok, v, msg }, v為長度
+//readArr, 檢測非空陣列並讀取其長度, 回傳 { ok, v, msg }, v為長度; 代理之 length 可為任意值, 比較亦可能拋錯, 故讀取與判定在同一個 tryRead 內, 不是正整數者視同空陣列
 function readArr(arr, name) {
     if (!tryRead(() => Array.isArray(arr)).v) {
         return fail(name, 'a non-empty array')
     }
-    let r = tryRead(() => arr.length)
+    let r = tryRead(() => {
+        let n = arr.length
+        return n > 0 && Number.isInteger(n) ? n : 0
+    })
     if (!r.ok) {
         return fail(name, 'readable')
     }
-    if (!(r.v > 0)) {
+    if (r.v === 0) {
         return fail(name, 'a non-empty array')
     }
     return { ok: true, v: r.v, msg: '' }
@@ -127,7 +130,16 @@ function _validateInitSolution(v, name = 'opt.initSolution') {
         return fail(name, 'a plain object')
     }
 
-    let rc = tryRead(() => _cloneSolution(v))
+    let rc = tryRead(() => {
+        let s = _cloneSolution(v)
+        //宣告之鍵不可列舉者不在複本內, 直接讀取再複製(與 dps[i].values、schema[i].name 一致); 可列舉者於複製時已讀, 不讀第二次
+        for (let key of ['ps', 'fitness']) {
+            if (!Object.prototype.hasOwnProperty.call(s, key)) {
+                s[key] = _cloneSolution(v[key])
+            }
+        }
+        return s
+    })
     if (!rc.ok) {
         return fail(name, 'readable')
     }

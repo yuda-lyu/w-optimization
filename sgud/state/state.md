@@ -45,7 +45,12 @@
 - **對應測試**:`test/unit-fitness-worst`、`unit-large-values`、`unit-adapter-state`、`unit-pheromone`、`unit-generation-before`、`unit-loop-counts`、`unit-best-of-all`、`unit-best-rejected`、`unit-value-identity`、`unit-callback-await`、`unit-override-min`、`unit-golden-result`;固定種子之結果由 `unit-seed-regression` 釘住(期望值取自 1.0.115).
 - **對外行為變化**:見 README〈Breaking changes〉「version after 1.0.115」「version after 1.0.116」「version after 1.0.117」三節.
 
-### 最近一次驗證(2026-12-31,版本晚於 1.0.118)
+### 最近一次驗證(fc1928,2026-12-31,版本晚於 1.0.119)
+
+- 外審發現之修正輪:`goldenSection` 兩端之和、兩適應值之和溢位時仍算得位置與平均(R-GOLDEN-01)、陣列參數之長度判定於讀取保護之內、`opt.initSolution` 之 `ps`、`fitness` 不可列舉者可收(R-PARAM-15);依另一選項才有作用之選項列於 R-DOC-01.行為改變見 README〈version after 1.0.119〉.
+- `npm test`(並行)1541 passing、0 failing;和為有限數之輸入新舊對拍逐位相同;機械變異檢查(改動行)53 個變異:殺 51(含補案後轉殺 1)、等價 2、逾時 0.
+
+### 前一次驗證(2026-12-31,版本晚於 1.0.118)
 
 - 外審兩條:費洛蒙改尺度之倍數分兩次乘(R-FIT-03)、`setpBracket` 於圍住最小值之同一輪步長溢位時回結果;新增 3 案,前者對修前 `src` 轉紅.
 

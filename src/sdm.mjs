@@ -443,8 +443,8 @@ async function _sdm(dps, funFit, opt) {
  * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給
  * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
  * @param {String} [opt.sdmMode='Neighbor'] 輸入求解模式，預設'Neighbor'。種類：列舉字串，'Neighbor'(對每變數試±1選最大改善方向，反覆至無改善)、'OneGold'(做一次梯度加黃金比加二分搜尋)、'Gold'(重複OneGold至fitness不變)
- * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'
- * @param {Function} [opt.calcFitness] 輸入計算適應度之函數，供LocalSearch模式共享呼叫次數計數，將傳入(解物件,來源字串)，需回傳{ ps, fitness }。種類：函數
+ * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'，僅於opt.sdmMode為'Neighbor'時有作用，其餘模式固定採'Limit'。種類：列舉字串，'Mapping'、'Limit'、'Random'
+ * @param {Function} [opt.calcFitness] 輸入計算適應度之函數，供LocalSearch模式共享呼叫次數計數，將傳入(解物件,來源字串)，需回傳{ ps, fitness }；給了則不呼叫funFit，評估次數由該函數自行計數，結果之stopExecutions為0。種類：函數
  * @param {Object} [opt.initSolution] 輸入初始解(LocalSearch模式)，不給則隨機初始化。種類：一般物件，ps為非空陣列(元素為本套件內部結構，不逐一檢測)，fitness為適應函數值(數字或數字字串，轉換後使用，另收+-Infinity作為懲罰值)；各變數之值依其ind取自dps，不使用給入之value(ind不是該變數之有效指標者除外)
  * @param {Function} [opt.random] 輸入亂數產生函數，須回傳[0,1)之數字(同Math.random之約定，回傳值不檢測)。給了則該次呼叫之一切隨機取值(不給opt.initSolution時之初始解、opt.ModeOutLimit為'Random'時之重產指標)皆只經它，未給則用Math.random與wsemi之隨機整數函數。種類：函數
  * @returns {Promise} 回傳Promise，resolve為結果物件，含鍵值bestSolution(全部已評估者與初始解中適應值最小者，不論是否在下降路徑上),stopExecutions；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值

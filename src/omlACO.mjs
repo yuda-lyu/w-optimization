@@ -30,26 +30,26 @@ import { _makeRandom } from './_random.mjs'
  * @param {Number|String} [opt.Nl=10000] 輸入最大總迴圈數，預設10000，實際至多執行Nl+1輪(序號0至Nl)，達上限而停止時stopNl為Nl。種類：有效數字，正整數
  * @param {Number|String} [opt.Na=40] 輸入螞蟻數，預設40。種類：有效數字，正整數
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數
- * @param {Number|String} [opt.NRepeat=1] 輸入最大再搜尋次數，預設1。種類：有效數字，正整數
+ * @param {Number|String} [opt.NRepeat=1] 輸入最大再搜尋次數，預設1，僅於opt.UseRepeat為true時有作用。種類：有效數字，正整數
  * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每代結束時才比對，初始族群與進行中之一代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數
  * @param {Boolean} [opt.UseRepeat=true] 輸入是否使用再搜尋策略，預設true。種類：布林，只收true或false('true'、'n'、1等皆為無效)
  * @param {Boolean} [opt.UseImmigration=true] 輸入是否使用移民策略，預設true。種類：布林，說明同opt.UseRepeat
  * @param {String} [opt.LocalSearchMethod='NelderMead'] 輸入局部搜尋方法，預設'NelderMead'。種類：列舉字串，'None'(不做局部搜尋)、'Neighbor'、'TA'、'SA'、'OneGold'、'Gold'、'NelderMead'
- * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'
- * @param {Boolean} [opt.UseForcedExplore=true] 輸入是否每代強制重產後半族群，預設true。種類：布林，說明同opt.UseRepeat
+ * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'，僅於opt.LocalSearchMethod為'Neighbor'、'TA'、'SA'時有作用：螞蟻選點不會超出範圍，其餘局部搜尋方法亦不使用本選項。種類：列舉字串，'Mapping'、'Limit'、'Random'
+ * @param {Boolean} [opt.UseForcedExplore=true] 輸入是否每代強制重產後半族群，預設true，執行再搜尋之該代除外。種類：布林，說明同opt.UseRepeat
  * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,迴圈序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Function} [opt.funEndLoop] 輸入每次主迴圈結束後呼叫之函數，將傳入(整個蟻群陣列,最佳解,迴圈序號)，停止之那一輪不呼叫，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
- * @param {Number|String} [opt.acoExploitationRateStart=0.8] 輸入初始開發率(小為開發，大為探索)，預設0.8。種類：有效數字
+ * @param {Number|String} [opt.acoExploitationRateStart=0.8] 輸入初始開發率(大為開發，小為探索)，預設0.8。種類：有效數字
  * @param {Number|String} [opt.acoExploitationRateEnd=0.8] 輸入最終開發率，預設0.8。種類：有效數字
- * @param {Number|String} [opt.acoExploitationRateDynamic=0] 輸入動態開發率，預設0。種類：有效數字
+ * @param {Number|String} [opt.acoExploitationRateDynamic=0] 輸入動態開發率，預設0，僅於opt.acoExploitationRateStart與opt.acoExploitationRateEnd不同時有作用。種類：有效數字
  * @param {Number|String} [opt.acoAlphaStart=0.1] 輸入初始全域費洛蒙更新係數，預設0.1。種類：有效數字
  * @param {Number|String} [opt.acoAlphaEnd=0.1] 輸入最終全域費洛蒙更新係數，預設0.1。種類：有效數字
- * @param {Number|String} [opt.acoAlphaDynamic=0] 輸入動態全域費洛蒙更新係數，預設0。種類：有效數字
+ * @param {Number|String} [opt.acoAlphaDynamic=0] 輸入動態全域費洛蒙更新係數，預設0，僅於opt.acoAlphaStart與opt.acoAlphaEnd不同時有作用。種類：有效數字
  * @param {Number|String} [opt.acoRoStart=0.1] 輸入初始區域費洛蒙更新係數，預設0.1。種類：有效數字
  * @param {Number|String} [opt.acoRoEnd=0.1] 輸入最終區域費洛蒙更新係數，預設0.1。種類：有效數字
- * @param {Number|String} [opt.acoRoDynamic=0] 輸入動態區域費洛蒙更新係數，預設0。種類：有效數字
+ * @param {Number|String} [opt.acoRoDynamic=0] 輸入動態區域費洛蒙更新係數，預設0，僅於opt.acoRoStart與opt.acoRoEnd不同時有作用。種類：有效數字
  * @param {Function} [opt.random] 輸入亂數產生函數，須回傳[0,1)之數字(同Math.random之約定，回傳值不檢測)。給了則該次呼叫之一切隨機取值(含初始族群、各螞蟻之選點、移民、再搜尋、強制探索、局部搜尋)皆只經它，同題同選項同序列即得同結果(含適應函數被呼叫之序列)，同一函數勿同時交給多個進行中之呼叫；未給(undefined或null)則用Math.random(取整數時用wsemi之randomIntRange)。種類：函數
  * @returns {Promise} 回傳Promise，resolve為結果物件，含鍵值bestSolution(全部已評估者中適應值最小者),hists,stopMode,stopNl,stopIteration(值同stopNl，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  */
@@ -66,13 +66,13 @@ async function omlACO(dps, funFit, opt = {}) {
         UseRepeat: [kBol, true], //是否使用再搜尋策略 (達門檻重產 1..Na-1)
         UseImmigration: [kBol, true], //是否使用移民策略
         LocalSearchMethod: [kLocalSearchMethod, 'NelderMead'], //局部搜尋方法 ('None' = 不做局部搜尋)
-        ModeOutLimit: [kModeOutLimit, 'Mapping'], //ACO本身原本沒有此opt, 因LocalSearch helper需要傳入故補上
+        ModeOutLimit: [kModeOutLimit, 'Mapping'], //設計變數指標超過範圍之處理方式, 只供局部搜尋'Neighbor'、'TA'、'SA'使用(螞蟻選點不會超出範圍)
         UseForcedExplore: [kBol, true], //是否每代強制重產後半族群Na/2..Na-1 (ACO特有內建探索, VB原碼此分支always-on)
         funGetBetter: [kFun, undefined], //當有更優解出現時呼叫函數
         funEndLoop: [kFun, undefined], //每次主迴圈結束後呼叫函數
         funGenerationBefore: [kFun, undefined], //每代開頭之自適應接口(可覆寫本代要用的超參數)
         funGenerationAfter: [kFun, undefined], //每代結束後之自適應回饋接口
-        acoExploitationRateStart: [kNum, 0.8], //初始開發率 (小=開發, 大=探索)
+        acoExploitationRateStart: [kNum, 0.8], //初始開發率 (大=開發, 小=探索)
         acoExploitationRateEnd: [kNum, 0.8], //最終開發率
         acoExploitationRateDynamic: [kNum, 0], //動態開發率
         acoAlphaStart: [kNum, 0.1], //初始全域費洛蒙更新係數

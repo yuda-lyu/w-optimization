@@ -168,7 +168,7 @@ async function test() {
         { name: 'acoExploitationRate', values: w.rang(0, 1, 20) }, //21 階, step 0.05
         { name: 'acoAlpha', values: w.rang(0, 1, 10) }, //11 階, step 0.1
         { name: 'acoRo', values: w.rang(0, 1, 10) }, //11 階, step 0.1
-        { name: 'ModeOutLimit', values: ['Mapping', 'Limit', 'Random'] }, //ModeOutLimit 僅於 LocalSearchMethod != 'None' 時才會經 _localSearch 路徑生效, 若為關 LS 時則無效
+        { name: 'ModeOutLimit', values: ['Mapping', 'Limit', 'Random'] }, //ModeOutLimit 僅於 LocalSearchMethod 為 'Neighbor'、'TA'、'SA' 時有作用, 其餘為空轉
         { name: 'LocalSearchMethod', values: ['None', 'Neighbor', 'TA', 'SA', 'OneGold', 'Gold', 'NelderMead'] },
     ]
 

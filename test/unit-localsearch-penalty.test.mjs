@@ -161,7 +161,7 @@ describe('omlDE/omlRGA/omlHS/omlPSO/omlACO with LocalSearchMethod SA/TA: penalty
                     seen.push(y)
                     return y
                 }
-                let r = await fn(dpsB, f, { ...o0, LocalSearchMethod: method, random: mulberry32(11), UseHists: false })
+                let r = await fn(dpsB, f, { ...o0, LocalSearchMethod: method, random: mulberry32(11) })
                 assert.ok(calls > M, 'premise: the feasible phase should have been reached')
                 let best = r.bestSolution
                 assert.ok(Number.isFinite(best.fitness), 'the best solution should not be a penalty point')
@@ -175,7 +175,7 @@ describe('omlDE/omlRGA/omlHS/omlPSO/omlACO with LocalSearchMethod SA/TA: penalty
     //全部不可行: 不 reject, 結果之 fitness 為 Infinity(沒有可行點可選)
     for (let method of ['SA', 'TA']) {
         it(`omlDE + ${method}: a fitness function that is Infinity everywhere resolves with an Infinity best (no feasible point exists)`, async function() {
-            let r = await omlDE(dpsB, () => Infinity, { Ng: 6, Np: 8, LocalSearchMethod: method, random: mulberry32(5), UseHists: false })
+            let r = await omlDE(dpsB, () => Infinity, { Ng: 6, Np: 8, LocalSearchMethod: method, random: mulberry32(5) })
             assert.strictEqual(r.bestSolution.fitness, Infinity)
             assert.ok(r.stopExecutions > 0)
         })

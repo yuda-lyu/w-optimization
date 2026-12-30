@@ -190,7 +190,7 @@ async function test() {
 
     //HS 控制 DE: 透過 funGenerationBefore / funGenerationAfter 兩接口接通
     let r = await omlHS(dps, fun, {
-        Np: 20,
+        Ns: 20,
         NContiguous: 100,
         funGenerationBefore: (ctx) => {
             let params = hs.suggest()

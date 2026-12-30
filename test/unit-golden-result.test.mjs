@@ -68,6 +68,36 @@ describe('goldenSection: a fitness that is not a number', function() {
         assert.notEqual(await goldenSection(() => 5, -8e307, 8e307, { maxIterations: 5000 }), null)
     })
 
+    //spec(JSDoc): 兩端皆有限而其和超出數值上限者, 位置仍為收斂區間之中點
+    it('ends whose sum overflows still give the middle of the interval', async function() {
+        for (let k of [1, -1]) {
+            let [a, b] = k === 1 ? [1.2e308, 1.6e308] : [-1.6e308, -1.2e308]
+            let r = await goldenSection((x) => Math.abs(x / 1e308 - 1.5 * k), a, b, { minTolerance: 1e300, maxIterations: 1000 })
+            assert.ok(Math.abs(r.x / 1e308 - 1.5 * k) < 1e-7, `k ${k}`)
+            assert.deepEqual(await goldenSectionLiberate((x) => Math.abs(x / 1e308 - 1.5 * k), 0, { min: a, max: b, minTolerance: 1e300, maxIterations: 1000 }), r)
+            //區間已在門檻內者不縮減, 位置為起始範圍之中點
+            let r0 = await goldenSection(() => 5, a, b, { minTolerance: 1e308 })
+            assert.equal(r0.count, 4)
+            assert.ok(Math.abs(r0.x / 1e308 - 1.4 * k) < 1e-15, `k ${k}`)
+        }
+    })
+
+    //spec(JSDoc): y為兩內點適應值之平均; 兩適應值皆有限而其和超出數值上限者亦同, 不因平均成為無限大而改取端點
+    it('fitness values whose sum overflows still give their average', async function() {
+        let want = await goldenSection(() => 5, 0, 1)
+        for (let y of [1.5e308, -1.5e308]) {
+            assert.deepEqual(await goldenSection(() => y, 0, 1), { ...want, y })
+        }
+        assert.deepEqual(await goldenSection(() => Infinity, 0, 1), { ...want, y: Infinity })
+    })
+
+    //spec(R-GOLDEN-01): 和為有限數者維持先加後取半; 先取半者於最小之次正規數會捨成 0
+    it('ends whose sum is finite are added before halving', async function() {
+        for (let v of [Number.MIN_VALUE, -Number.MIN_VALUE]) {
+            assert.deepEqual(await goldenSection(() => 5, v, v), { count: 4, y: 5, x: v })
+        }
+    })
+
     //spec(JSDoc): 只有一個內點為 NaN 亦同(區間寬度已收斂, 不縮減)
     it('NaN at only one of the two inner points gives null', async function() {
         let xs = []

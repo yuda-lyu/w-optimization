@@ -30,23 +30,23 @@ import { _makeRandom } from './_random.mjs'
  * @param {Number|String} [opt.Ni=10000] 輸入最大Improvisation迭代次數，預設10000，實際至多執行Ni+1次(序號0至Ni)，達上限而停止時stopNi為Ni。種類：有效數字，正整數
  * @param {Number|String} [opt.Ns=20] 輸入Harmony Memory Size，預設20。種類：有效數字，正整數，且不得小於opt.hsHMC所需之最小個數('Original'為1，'2M Consideration'與'2MB Consideration'為2，'3M Consideration'與'3MB Consideration'為3，'4M Consideration'與'4MB Consideration'為4)
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數
- * @param {Number|String} [opt.NRepeat=1] 輸入最大再搜尋次數，預設1。種類：有效數字，正整數
+ * @param {Number|String} [opt.NRepeat=1] 輸入最大再搜尋次數，預設1，僅於opt.UseRepeat為true時有作用。種類：有效數字，正整數
  * @param {Number|String} [opt.NCore=1000000] 輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每次迭代結束時才比對，初始族群與進行中之迭代(含其局部搜尋)不中途停止，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數
- * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'
+ * @param {String} [opt.ModeOutLimit='Mapping'] 輸入設計變數指標超過範圍之處理方式，預設'Mapping'，用於各次即興之結果，與局部搜尋'Neighbor'、'TA'、'SA'(其餘局部搜尋方法不使用本選項)。種類：列舉字串，'Mapping'、'Limit'、'Random'
  * @param {Boolean} [opt.UseRepeat=true] 輸入是否使用再搜尋策略，預設true。種類：布林，只收true或false('true'、'n'、1等皆為無效)
- * @param {Boolean} [opt.UseImmigration=true] 輸入是否使用移民策略，預設true。種類：布林，說明同opt.UseRepeat
- * @param {String} [opt.LocalSearchMethod='NelderMead'] 輸入局部搜尋方法，預設'NelderMead'。種類：列舉字串，'None'(不做局部搜尋)、'Neighbor'、'TA'、'SA'、'OneGold'、'Gold'、'NelderMead'
+ * @param {Boolean} [opt.UseImmigration=true] 輸入是否使用移民策略，預設true，每opt.Ns次迭代才執行1次。種類：布林，說明同opt.UseRepeat
+ * @param {String} [opt.LocalSearchMethod='NelderMead'] 輸入局部搜尋方法，預設'NelderMead'，每opt.Ns次迭代才執行1次。種類：列舉字串，'None'(不做局部搜尋)、'Neighbor'、'TA'、'SA'、'OneGold'、'Gold'、'NelderMead'
  * @param {Function} [opt.funGetBetter] 輸入有更優解出現時呼叫之函數，將傳入(最佳解,迭代序號)，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Function} [opt.funGenerationBefore] 輸入每代開頭之自適應接口，將傳入{ params }，可回傳{ params: { 覆寫之鍵 } }以覆寫本代超參數(回傳值不檢測，惟覆寫hsHMC而其所需之最小個數大於opt.Ns時reject，字樣同opt.Ns之檢測)；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Function} [opt.funGenerationAfter] 輸入每代結束後之自適應回饋接口，將傳入{ params, childrenBestFitness }，回傳值不使用；可回傳Promise，等其完成才繼續，拋錯或reject時整次呼叫以同一原因reject。種類：函數
  * @param {Number|String} [opt.hsHMCRStart=0.9] 輸入初始HMCR(Harmony Memory Consideration Rate)，預設0.9。種類：有效數字
  * @param {Number|String} [opt.hsHMCREnd=0.9] 輸入最終HMCR，預設0.9。種類：有效數字
- * @param {Number|String} [opt.hsHMCRDynamic=0] 輸入動態HMCR，預設0。種類：有效數字
- * @param {Number|String} [opt.hsPARStart=0.5] 輸入初始PAR(Pitch Adjustment Rate)，預設0.5。種類：有效數字
+ * @param {Number|String} [opt.hsHMCRDynamic=0] 輸入動態HMCR，預設0，僅於opt.hsHMCRStart與opt.hsHMCREnd不同時有作用。種類：有效數字
+ * @param {Number|String} [opt.hsPARStart=0.5] 輸入初始PAR(Pitch Adjustment Rate)，預設0.5，僅用於依HMCR取自記憶之變數。種類：有效數字
  * @param {Number|String} [opt.hsPAREnd=0.5] 輸入最終PAR，預設0.5。種類：有效數字
- * @param {Number|String} [opt.hsPARDynamic=0] 輸入動態PAR，預設0。種類：有效數字
- * @param {String} [opt.hsHMC='Original'] 輸入Harmony Memory Consideration運算子，預設'Original'。種類：列舉字串，'Original'、'2M Consideration'、'2MB Consideration'、'3M Consideration'、'3MB Consideration'、'4M Consideration'、'4MB Consideration'
- * @param {String} [opt.hsPA='Linear0.1'] 輸入Pitch Adjustment運算子，預設'Linear0.1'。種類：列舉字串，'Constant1'、'Constant2'、'Constant3'、'Linear0.1'、'Linear0.2'、'Linear0.3'、'Exponent0.1'、'Exponent0.2'、'Exponent0.3'、'Global Space'、'Available Space'、'Modified Global Best'
+ * @param {Number|String} [opt.hsPARDynamic=0] 輸入動態PAR，預設0，僅於opt.hsPARStart與opt.hsPAREnd不同時有作用。種類：有效數字
+ * @param {String} [opt.hsHMC='Original'] 輸入Harmony Memory Consideration運算子，預設'Original'，僅用於依HMCR取自記憶之變數。種類：列舉字串，'Original'、'2M Consideration'、'2MB Consideration'、'3M Consideration'、'3MB Consideration'、'4M Consideration'、'4MB Consideration'
+ * @param {String} [opt.hsPA='Linear0.1'] 輸入Pitch Adjustment運算子，預設'Linear0.1'，僅用於依HMCR取自記憶且依PAR抽中之變數。種類：列舉字串，'Constant1'、'Constant2'、'Constant3'、'Linear0.1'、'Linear0.2'、'Linear0.3'、'Exponent0.1'、'Exponent0.2'、'Exponent0.3'、'Global Space'、'Available Space'、'Modified Global Best'
  * @param {Function} [opt.random] 輸入亂數產生函數，須回傳[0,1)之數字(同Math.random之約定，回傳值不檢測)。給了則該次呼叫之一切隨機取值(含初始和聲記憶、即興、音高調整、移民、再搜尋、局部搜尋)皆只經它，同題同選項同序列即得同結果(含適應函數被呼叫之序列)，同一函數勿同時交給多個進行中之呼叫；未給(undefined或null)則用Math.random(取整數時用wsemi之randomIntRange)。種類：函數
  * @returns {Promise} 回傳Promise，resolve為結果物件，含鍵值bestSolution(全部已評估者中適應值最小者),hists,stopMode,stopNi,stopIteration(值同stopNi，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  */

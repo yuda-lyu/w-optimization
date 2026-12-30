@@ -83,6 +83,28 @@ for (let [name, fn, key, opt, rounds, stopKey, hasEnd] of table) {
 }
 
 
+describe('funEndLoop is not called in the round that stops the search', function() {
+
+    //spec(README): 因 NContiguous 或 NCore 停止之那一輪不呼叫, 4 個有此回呼之函數皆同
+    for (let [name, fn, key, opt] of table.filter((v) => v[7])) {
+        for (let [why, o, stop] of [
+            ['NContiguous', { NContiguous: 3 }, 'stop by iContinue['],
+            ['NCore', { NCore: 20 }, 'stop by iExecute['],
+        ]) {
+            it(`${name}: stopped by opt.${why}`, async function() {
+                let end = []
+                let r = await fn(makeDps([9, 7]), () => 5, { ...opt, [key]: 1000, ...o, random: mulberry32(1), funEndLoop: (s, best, i) => end.push(i) })
+                assert.ok(r.stopMode.startsWith(stop), r.stopMode)
+                let rounds = r.hists.length - 1
+                assert.ok(rounds > 1)
+                assert.deepEqual(end, Array.from({ length: rounds - 1 }, (_, i) => i))
+            })
+        }
+    }
+
+})
+
+
 describe('rounds run for opt.maxIterations', function() {
 
     //spec(JSDoc): goldenSection 至多縮減區間 maxIterations - 1 次, 屆時仍未收斂即回 null; 縮減前固定評估 4 點

@@ -8,8 +8,8 @@ import _adapterTA from './src/_adapterTA.mjs'
 
 
 // ============================================================================
-// Benchmark: 比較「無 adapter (omlDE 預設)」與「4 種 adapter」在 g4 題目之效果
-// 每設定跑 N 次取平均, 公平比較收斂效率(fitness, stopNg, stopExecutions)
+// Benchmark: 比較「無 adapter (omlDE 預設, 局部搜尋取 'NelderMead' 與 'None')」與「4 種 adapter (局部搜尋由 adapter 選)」在 g4 題目之效果
+// 每設定跑 N 次取平均, 比較收斂效率(fitness, stopNg, stopExecutions); stopExecutions 含局部搜尋之評估次數
 // ============================================================================
 
 
@@ -174,7 +174,7 @@ let scenarios = [
         build: () => ({ ...baseOpt, LocalSearchMethod: 'None' }),
     },
     {
-        name: 'omlDE + _adapterACO (無 LS)',
+        name: 'omlDE + _adapterACO (局部搜尋由 adapter 選)',
         build: () => {
             let aco = _adapterACO(schema, { acoExploitationRate: 0.8, acoAlpha: 0.1 })
             return {
@@ -185,7 +185,7 @@ let scenarios = [
         },
     },
     {
-        name: 'omlDE + _adapterHS  (無 LS)',
+        name: 'omlDE + _adapterHS  (局部搜尋由 adapter 選)',
         build: () => {
             let hs = _adapterHS(schema, { Ns: 10, hsHMCR: 0.9, hsPAR: 0.3, hsHMC: 'Original', hsPA: 'Linear0.1' })
             return {
@@ -196,7 +196,7 @@ let scenarios = [
         },
     },
     {
-        name: 'omlDE + _adapterSA  (無 LS)',
+        name: 'omlDE + _adapterSA  (局部搜尋由 adapter 選)',
         build: () => {
             let sa = _adapterSA(schema, { saInitialTemperature: 50, saAlpha: 0.95 })
             return {
@@ -207,7 +207,7 @@ let scenarios = [
         },
     },
     {
-        name: 'omlDE + _adapterTA  (無 LS)',
+        name: 'omlDE + _adapterTA  (局部搜尋由 adapter 選)',
         build: () => {
             let ta = _adapterTA(schema, { taThresholdInitial: 50, taThresholdRatio: 0.99 })
             return {
@@ -264,11 +264,11 @@ async function test() {
     }
 
     //對比表
-    console.log('=================================================================')
-    console.log('Scenario                            | fitAvg  | stopNg | stopExec ')
-    console.log('=================================================================')
+    console.log('=========================================================================')
+    console.log('Scenario                                    | fitAvg  | stopNg | stopExec ')
+    console.log('=========================================================================')
     allResults.forEach((r) => {
-        console.log(`${r.name.padEnd(36)}| ${r.fitnessAvg.toFixed(2).padStart(7)} | ${String(r.stopNgAvg.toFixed(0)).padStart(6)} | ${String(r.stopExecutionsAvg.toFixed(0)).padStart(8)}`)
+        console.log(`${r.name.padEnd(44)}| ${r.fitnessAvg.toFixed(2).padStart(7)} | ${String(r.stopNgAvg.toFixed(0)).padStart(6)} | ${String(r.stopExecutionsAvg.toFixed(0)).padStart(8)}`)
     })
 
 }

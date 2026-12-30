@@ -122,6 +122,77 @@ describe('opt.initSolution that cannot be read', function() {
             assert.deepEqual(s.bestSolution, { ps: [{ ind: 0, value: 1 }], fitness: -5, note: 'a' })
             assert.deepEqual(n, { ps: 1, fitness: 1, note: 1 })
         })
+
+        //spec(R-PARAM-15): 宣告之鍵不論是否可列舉皆採用, 各只讀一次, 不改寫呼叫端之物件
+        it(`${name}: ps and fitness that are not enumerable are used`, async function() {
+            for (let hidden of [['ps'], ['fitness'], ['ps', 'fitness']]) {
+                let given = { ps: [{ ind: 1, value: 'given' }], fitness: '-5' }
+                let n = { ps: 0, fitness: 0 }
+                let init = { note: 'a' }
+                Object.keys(given).forEach((key) => Object.defineProperty(init, key, {
+                    enumerable: !hidden.includes(key),
+                    get() {
+                        n[key]++
+                        return given[key]
+                    },
+                }))
+                let s = await fns[name]([{ values: [1, 2], n: 2 }], () => 1, { initSolution: init, Nl: 2, random: mulberry32(1) })
+                assert.deepEqual(s.bestSolution, { ps: [{ ind: 1, value: 2 }], fitness: -5, note: 'a' }, hidden.join())
+                assert.deepEqual(n, { ps: 1, fitness: 1 }, hidden.join())
+                assert.deepEqual(given, { ps: [{ ind: 1, value: 'given' }], fitness: '-5' }, hidden.join())
+            }
+        })
+
+        //spec(R-PARAM-15): 不可列舉者讀取拋錯, 與可列舉者同一字樣
+        it(`${name}: ps or fitness that is not enumerable and throws rejects with a fixed string`, async function() {
+            for (let key of ['ps', 'fitness']) {
+                let init = Object.defineProperty({ ps: [{ ind: 0, value: 1 }], fitness: 1 }, key, {
+                    enumerable: false,
+                    get: () => {
+                        throw new Error('inner detail')
+                    },
+                })
+                await assert.rejects(fns[name]([{ values: [1, 2], n: 2 }], () => 1, { initSolution: init }), (err) => err === 'invalid opt.initSolution: must be readable', key)
+            }
+        })
+    }
+
+})
+
+
+describe('an array whose length is not a positive integer', function() {
+
+    //lenArr, length 為指定值之代理陣列
+    let lenArr = (v, arr) => new Proxy(arr, { get: (t, k) => (k === 'length' ? v : Reflect.get(t, k)) })
+    let lengths = [
+        ['a symbol', Symbol('len'), 'readable'],
+        ['an object whose valueOf throws', {
+            valueOf() {
+                throw new Error('inner detail')
+            },
+        }, 'readable'],
+        ['NaN', NaN, 'a non-empty array'],
+        ['a negative number', -1, 'a non-empty array'],
+        ['a fraction', 1.5, 'a non-empty array'],
+    ]
+
+    for (let [name, fn] of Object.entries(fns)) {
+        //spec(R-PARAM-15): 長度之判定亦不外洩原例外; 不是正整數者視同空陣列
+        it(`${name}: dps and dps[0].values`, async function() {
+            for (let [label, v, desc] of lengths) {
+                await assert.rejects(fn(lenArr(v, [{ values: [1], n: 1 }]), () => 1), (err) => err === `invalid dps: must be ${desc}`, `dps, ${label}`)
+                await assert.rejects(fn([{ values: lenArr(v, [1, 2]), n: 2 }], () => 1), (err) => err === `invalid dps[0].values: must be ${desc}`, `values, ${label}`)
+            }
+        })
+    }
+
+    for (let [name, make] of Object.entries(adapters)) {
+        it(`${name}: schema and schema[0].values`, function() {
+            for (let [label, v, desc] of lengths) {
+                assert.throws(() => make(lenArr(v, [{ name: 'a', values: [1] }])), (err) => err instanceof Error && err.message === `invalid schema: must be ${desc}`, `schema, ${label}`)
+                assert.throws(() => make([{ name: 'a', values: lenArr(v, [1, 2]) }]), (err) => err instanceof Error && err.message === `invalid schema[0].values: must be ${desc}`, `values, ${label}`)
+            }
+        })
     }
 
 })

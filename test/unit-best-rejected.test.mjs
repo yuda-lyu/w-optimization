@@ -115,6 +115,26 @@ describe('sdm and the population algorithms: a better neighbor that is not on th
         assert.deepEqual(calls, ['0,1', '2,1', '1,0', '1,2', '0,0', '0,2'])
     })
 
+    //spec(R-BEST-01): 適應值由使用端給之 opt.calcFitness 計算者亦同
+    it('sdm Neighbor with opt.calcFitness: the lower neighbor that is not on the path is the best', async function() {
+        let calls = []
+        let table = { '0,1': 50, '2,1': 1 }
+        let r = await sdm([{ values: range(3), n: 3 }, { values: range(3), n: 3 }], () => {
+            throw new Error('funFit is not called when opt.calcFitness is given')
+        }, {
+            sdmMode: 'Neighbor',
+            ModeOutLimit: 'Limit',
+            initSolution: { ps: [{ ind: 1, value: 1 }, { ind: 1, value: 1 }], fitness: Infinity },
+            calcFitness: (s) => {
+                let k = s.ps.map((p) => p.value).join()
+                calls.push(k)
+                return { ps: s.ps, fitness: table[k] === undefined ? 100 : table[k] }
+            },
+        })
+        assert.deepEqual(r, { bestSolution: { ps: [{ ind: 2, value: 2 }, { ind: 1, value: 1 }], fitness: 1 }, stopExecutions: 0 })
+        assert.deepEqual(calls, ['0,1', '2,1', '1,0', '1,2', '0,0', '0,2'])
+    })
+
     //spec(R-BEST-01): 適應值過大使兩改善量捨入後相同者亦同
     it('sdm Neighbor with improvements that are equal after rounding', async function() {
         let table = [1, 1e17, 0.5]

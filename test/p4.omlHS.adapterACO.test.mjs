@@ -162,15 +162,25 @@ describe('omlHS + _adapterACO', function() {
             acoExploitationRate: 0.8,
             acoAlpha: 0.1,
         })
-        let rr = await omlHS(dps, fun, {
-            Np: 20,
+        let n = 0 //評估次數
+        let nInit = null //第1次迭代之前之評估次數, 即起始記憶之個數
+        let rr = await omlHS(dps, (params) => {
+            n++
+            return fun(params)
+        }, {
+            Ns: 12,
             NContiguous: 100,
-            funGenerationBefore: () => ({ params: aco.suggest() }),
+            funGenerationBefore: () => {
+                nInit = nInit === null ? n : nInit
+                return { params: aco.suggest() }
+            },
             funGenerationAfter: (ctx) => aco.feedback(ctx.params, ctx.childrenBestFitness),
         })
         //隨機單點最佳化不能保證穩定值, 故偵測欄位是否存在
         let rt = w.iseobj(_.get(rr, 'bestSolution')) && w.isearr(_.get(rr, 'bestSolution.ps')) && w.isnum(_.get(rr, 'bestSolution.fitness'))
         assert.strict.deepEqual(true, rt)
+        //spec(JSDoc): opt.Ns 為記憶之個數
+        assert.strict.deepEqual(12, nInit)
     })
 
 })

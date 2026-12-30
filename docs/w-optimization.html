@@ -2078,7 +2078,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值：x為收斂區間之中點時，y為該區間兩內點適應值之平均而不是x處之適應值，需要x處之值者自行以x再計算一次；x為起訖端點時，y為該端點之適應值。達opt.maxIterations而區間寬度仍大於opt.minTolerance，或適應函數於收斂區間之內點回傳非數字(含NaN)時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值：x為收斂區間之中點時，y為該區間兩內點適應值之平均而不是x處之適應值，需要x處之值者自行以x再計算一次；x為起訖端點時，y為該端點之適應值。達opt.maxIterations而區間寬度仍大於opt.minTolerance，或適應函數於收斂區間之內點回傳非數字(含NaN)，或xU減xL之寬度超出數值上限而算不出位置時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -2287,7 +2287,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入初始值數字或數字字串。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效</p></td>
+            <td class="description last"><p>輸入初始值數字或數字字串，opt.min與opt.max皆給時只檢測而不使用。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效</p></td>
         </tr>
 
     
@@ -2475,7 +2475,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>轉傳setpBracket之步長，預設0.1。種類：有效數字，正數</p></td>
+            <td class="description last"><p>轉傳setpBracket之步長，預設0.1，opt.min與opt.max皆給時不使用。種類：有效數字，正數</p></td>
         </tr>
 
     
@@ -2518,7 +2518,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>轉傳setpBracket之步長增長比，預設2。種類：有效數字，正數，或列舉字串'speed'</p></td>
+            <td class="description last"><p>轉傳setpBracket之步長增長比，預設2，opt.min與opt.max皆給時不使用。種類：有效數字，正數，或列舉字串'speed'</p></td>
         </tr>
 
     
@@ -2637,7 +2637,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值(其定義同goldenSection，x為收斂區間之中點時為兩內點適應值之平均，需要x處之值者自行再計算一次)；達opt.maxIterations而仍未收斂，或適應函數於收斂區間之內點回傳非數字(含NaN)時resolve為null；找不到起訖範圍時reject字串<code>can not find bounds by setpBracket</code>；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值(其定義同goldenSection，x為收斂區間之中點時為兩內點適應值之平均，需要x處之值者自行再計算一次)；達opt.maxIterations而仍未收斂，或適應函數於收斂區間之內點回傳非數字(含NaN)，或起訖範圍之寬度超出數值上限而算不出位置時resolve為null；找不到起訖範圍時reject字串<code>can not find bounds by setpBracket</code>；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -4364,7 +4364,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大再搜尋次數，預設1。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大再搜尋次數，預設1，僅於opt.UseRepeat為true時有作用。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -4567,7 +4567,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
+            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'，僅於opt.LocalSearchMethod為'Neighbor'、'TA'、'SA'時有作用：螞蟻選點不會超出範圍，其餘局部搜尋方法亦不使用本選項。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
         </tr>
 
     
@@ -4607,7 +4607,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入是否每代強制重產後半族群，預設true。種類：布林，說明同opt.UseRepeat</p></td>
+            <td class="description last"><p>輸入是否每代強制重產後半族群，預設true，執行再搜尋之該代除外。種類：布林，說明同opt.UseRepeat</p></td>
         </tr>
 
     
@@ -4802,7 +4802,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入初始開發率(小為開發，大為探索)，預設0.8。種類：有效數字</p></td>
+            <td class="description last"><p>輸入初始開發率(大為開發，小為探索)，預設0.8。種類：有效數字</p></td>
         </tr>
 
     
@@ -4888,7 +4888,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態開發率，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態開發率，預設0，僅於opt.acoExploitationRateStart與opt.acoExploitationRateEnd不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -5017,7 +5017,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態全域費洛蒙更新係數，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態全域費洛蒙更新係數，預設0，僅於opt.acoAlphaStart與opt.acoAlphaEnd不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -5146,7 +5146,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態區域費洛蒙更新係數，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態區域費洛蒙更新係數，預設0，僅於opt.acoRoStart與opt.acoRoEnd不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -5637,7 +5637,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大再搜尋次數，預設1。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大再搜尋次數，預設1，僅於opt.UseRepeat為true時有作用。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -5720,7 +5720,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
+            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'，用於突變之結果，與局部搜尋'Neighbor'、'TA'、'SA'(其餘局部搜尋方法不使用本選項)。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
         </tr>
 
     
@@ -6083,7 +6083,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態交配因子，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態交配因子，預設0，僅於opt.deCrossoverFactorStart與opt.deCrossoverFactorEnd不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -6212,7 +6212,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態縮放因子F，預設1。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態縮放因子F，預設1，僅於opt.deFStart與opt.deFEnd不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -6255,7 +6255,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入初始縮放因子Landa，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入初始縮放因子Landa，預設0，僅於opt.deMutation為'1R4RRRR'、'1B4RRRR'、'1R4BRRR'、'1S4BSRR'時有作用，預設之'1B2RR'等其餘運算子不使用。種類：有效數字</p></td>
         </tr>
 
     
@@ -6298,7 +6298,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最終縮放因子Landa，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入最終縮放因子Landa，預設0，生效條件同opt.deLandaStart。種類：有效數字</p></td>
         </tr>
 
     
@@ -6341,7 +6341,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態縮放因子Landa，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態縮放因子Landa，預設0，生效條件同opt.deLandaStart，且僅於opt.deLandaStart與opt.deLandaEnd不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -6872,7 +6872,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大再搜尋次數，預設1。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大再搜尋次數，預設1，僅於opt.UseRepeat為true時有作用。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -6955,7 +6955,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
+            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'，用於各次即興之結果，與局部搜尋'Neighbor'、'TA'、'SA'(其餘局部搜尋方法不使用本選項)。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
         </tr>
 
     
@@ -7035,7 +7035,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入是否使用移民策略，預設true。種類：布林，說明同opt.UseRepeat</p></td>
+            <td class="description last"><p>輸入是否使用移民策略，預設true，每opt.Ns次迭代才執行1次。種類：布林，說明同opt.UseRepeat</p></td>
         </tr>
 
     
@@ -7075,7 +7075,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入局部搜尋方法，預設'NelderMead'。種類：列舉字串，'None'(不做局部搜尋)、'Neighbor'、'TA'、'SA'、'OneGold'、'Gold'、'NelderMead'</p></td>
+            <td class="description last"><p>輸入局部搜尋方法，預設'NelderMead'，每opt.Ns次迭代才執行1次。種類：列舉字串，'None'(不做局部搜尋)、'Neighbor'、'TA'、'SA'、'OneGold'、'Gold'、'NelderMead'</p></td>
         </tr>
 
     
@@ -7318,7 +7318,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態HMCR，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態HMCR，預設0，僅於opt.hsHMCRStart與opt.hsHMCREnd不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -7361,7 +7361,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入初始PAR(Pitch Adjustment Rate)，預設0.5。種類：有效數字</p></td>
+            <td class="description last"><p>輸入初始PAR(Pitch Adjustment Rate)，預設0.5，僅用於依HMCR取自記憶之變數。種類：有效數字</p></td>
         </tr>
 
     
@@ -7447,7 +7447,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態PAR，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態PAR，預設0，僅於opt.hsPARStart與opt.hsPAREnd不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -7487,7 +7487,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入Harmony Memory Consideration運算子，預設'Original'。種類：列舉字串，'Original'、'2M Consideration'、'2MB Consideration'、'3M Consideration'、'3MB Consideration'、'4M Consideration'、'4MB Consideration'</p></td>
+            <td class="description last"><p>輸入Harmony Memory Consideration運算子，預設'Original'，僅用於依HMCR取自記憶之變數。種類：列舉字串，'Original'、'2M Consideration'、'2MB Consideration'、'3M Consideration'、'3MB Consideration'、'4M Consideration'、'4MB Consideration'</p></td>
         </tr>
 
     
@@ -7527,7 +7527,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入Pitch Adjustment運算子，預設'Linear0.1'。種類：列舉字串，'Constant1'、'Constant2'、'Constant3'、'Linear0.1'、'Linear0.2'、'Linear0.3'、'Exponent0.1'、'Exponent0.2'、'Exponent0.3'、'Global Space'、'Available Space'、'Modified Global Best'</p></td>
+            <td class="description last"><p>輸入Pitch Adjustment運算子，預設'Linear0.1'，僅用於依HMCR取自記憶且依PAR抽中之變數。種類：列舉字串，'Constant1'、'Constant2'、'Constant3'、'Linear0.1'、'Linear0.2'、'Linear0.3'、'Exponent0.1'、'Exponent0.2'、'Exponent0.3'、'Global Space'、'Available Space'、'Modified Global Best'</p></td>
         </tr>
 
     
@@ -8018,7 +8018,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大再搜尋次數，預設1。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大再搜尋次數，預設1，僅於opt.UseRepeat為true時有作用。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -8101,7 +8101,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
+            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'，用於粒子更新後之位置，與局部搜尋'Neighbor'、'TA'、'SA'(其餘局部搜尋方法不使用本選項)。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
         </tr>
 
     
@@ -8502,7 +8502,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態C1，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態C1，預設0，僅於opt.psoC1Start與opt.psoC1End不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -8631,7 +8631,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態C2，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態C2，預設0，僅於opt.psoC2Start與opt.psoC2End不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -9251,7 +9251,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大再搜尋次數，預設1。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大再搜尋次數，預設1，僅於opt.UseRepeat為true時有作用。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -9334,7 +9334,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
+            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'，用於交配與突變之結果，與局部搜尋'Neighbor'、'TA'、'SA'(其餘局部搜尋方法不使用本選項)。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
         </tr>
 
     
@@ -9697,7 +9697,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入動態突變率，預設0。種類：有效數字</p></td>
+            <td class="description last"><p>輸入動態突變率，預設0，僅於opt.rgaMutationRateStart與opt.rgaMutationRateEnd不同時有作用。種類：有效數字</p></td>
         </tr>
 
     
@@ -9737,7 +9737,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入選擇運算子，預設'Tournament Selection'。種類：列舉字串，'Roulette Wheel Selection'、'Tournament Selection'、'Ranking Selection'、'Uniform Selection'</p></td>
+            <td class="description last"><p>輸入選擇運算子，預設'Tournament Selection'，opt.rgaCrossover為'Guiding Function'時不使用。種類：列舉字串，'Roulette Wheel Selection'、'Tournament Selection'、'Ranking Selection'、'Uniform Selection'</p></td>
         </tr>
 
     
@@ -9817,7 +9817,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入突變運算子，預設'Linear0.1'。種類：列舉字串，'Constant1'、'Constant2'、'Constant3'、'Linear0.1'、'Linear0.2'、'Linear0.3'、'Exponent0.1'、'Exponent0.2'、'Exponent0.3'、'Global Space'</p></td>
+            <td class="description last"><p>輸入突變運算子，預設'Linear0.1'，僅用於依突變率抽中之變數。種類：列舉字串，'Constant1'、'Constant2'、'Constant3'、'Linear0.1'、'Linear0.2'、'Linear0.3'、'Exponent0.1'、'Exponent0.2'、'Exponent0.3'、'Global Space'</p></td>
         </tr>
 
     
@@ -10307,7 +10307,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每輪結束時才比對，初始解與第1輪必執行，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每輪結束時才比對，初始解與第1輪必執行，故實際次數stopExecutions可能超過此值；給了opt.calcFitness時無作用。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -10587,7 +10587,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入計算適應度之函數，供LocalSearch模式共享呼叫次數計數，將傳入(解物件,來源字串)，需回傳{ ps, fitness }。種類：函數</p></td>
+            <td class="description last"><p>輸入計算適應度之函數，供LocalSearch模式共享呼叫次數計數，將傳入(解物件,來源字串)，需回傳{ ps, fitness }；給了則不呼叫funFit，評估次數由該函數自行計數，結果之stopExecutions為0，opt.NCore無作用。種類：函數</p></td>
         </tr>
 
     
@@ -11075,7 +11075,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每輪結束時才比對，初始解與第1輪必執行，故實際次數stopExecutions可能超過此值。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大核心執行次數(適應函數之評估次數)，預設1000000，每輪結束時才比對，初始解與第1輪必執行，故實際次數stopExecutions可能超過此值；給了opt.calcFitness時無作用。種類：有效數字，正整數</p></td>
         </tr>
 
     
@@ -11352,7 +11352,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入計算適應度之函數，供LocalSearch模式共享呼叫次數計數，將傳入(解物件,來源字串)，需回傳{ ps, fitness }。種類：函數</p></td>
+            <td class="description last"><p>輸入計算適應度之函數，供LocalSearch模式共享呼叫次數計數，將傳入(解物件,來源字串)，需回傳{ ps, fitness }；給了則不呼叫funFit，評估次數由該函數自行計數，結果之stopExecutions為0，opt.NCore無作用。種類：函數</p></td>
         </tr>
 
     
@@ -11790,7 +11790,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
+            <td class="description last"><p>輸入設計變數指標超過範圍之處理方式，預設'Mapping'，僅於opt.sdmMode為'Neighbor'時有作用，其餘模式固定採'Limit'。種類：列舉字串，'Mapping'、'Limit'、'Random'</p></td>
         </tr>
 
     
@@ -11828,7 +11828,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入計算適應度之函數，供LocalSearch模式共享呼叫次數計數，將傳入(解物件,來源字串)，需回傳{ ps, fitness }。種類：函數</p></td>
+            <td class="description last"><p>輸入計算適應度之函數，供LocalSearch模式共享呼叫次數計數，將傳入(解物件,來源字串)，需回傳{ ps, fitness }；給了則不呼叫funFit，評估次數由該函數自行計數，結果之stopExecutions為0。種類：函數</p></td>
         </tr>
 
     
@@ -12489,7 +12489,7 @@ test()
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 31 2026 00:46:37 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 31 2026 05:30:49 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

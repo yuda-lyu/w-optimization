@@ -19,7 +19,7 @@
 | R-ADAPTER-03 | `params` 之鍵名由使用端決定,可與 `Object.prototype` 之成員同名:指標與 `params` 之互轉只經 `src/_schemaParams.mjs`,寫入用 wsemi `setOwnKey`,讀取只認自有鍵 | `test/unit-adapter-state.test.mjs` |
 | R-GEN-01 | `funGenerationBefore` 回傳之覆寫只及於該代:每代之 `params` 由使用端給之超參數(`paramsGiven`)與該代之動態值重新組成,不以上一代覆寫後之變數為底 | `test/unit-generation-before.test.mjs` |
 | R-GEN-02 | 覆寫後以與入口同一張下限表、同一則訊息(`errMin`)重檢族群大小,不足者於該代評估之前拒絕.可覆寫之鍵與相依見下表;新增可覆寫之鍵而與他鍵相依者須補入重檢 | `test/unit-override-min.test.mjs` |
-| R-GOLDEN-01 | `goldenSection` 有無結果以區間是否收斂判定,不以迭代次數判定;收斂區間之內點適應值非數字(含 `NaN`)者,或起始範圍之寬度超出數值上限而位置為 `NaN` 者為 `null`.`y` 為兩內點適應值之平均而非 `x` 處之值(只寫明,改動會改變下游既有結果).呼叫端須處理 `null`:`goldenSectionLiberate` 照回 `null`,`limitBFGS` 以固定字串拒絕 | `test/unit-golden-result.test.mjs` |
+| R-GOLDEN-01 | `goldenSection` 有無結果以區間是否收斂判定,不以迭代次數判定;收斂區間之內點適應值非數字(含 `NaN`)者,或起始範圍之寬度超出數值上限而位置不是有限數者為 `null`.兩端皆有限而其和溢位者,位置以兩端各半相加;和為有限數者維持 `0.5 * (xU + xL)`,逐位不變;兩內點適應值之平均亦同.`y` 為兩內點適應值之平均而非 `x` 處之值(只寫明,改動會改變下游既有結果).呼叫端須處理 `null`:`goldenSectionLiberate` 照回 `null`,`limitBFGS` 以固定字串拒絕 | `test/unit-golden-result.test.mjs` |
 | R-LOOP-01 | 各函數之迭代上限與實際執行之輪數以下表為準,只寫明而不更動程式(改動會改變固定種子之結果).JSDoc、README〈Iteration limits〉與本表須一致 | `test/unit-loop-counts.test.mjs` |
 
 ## 各函數之輪數(R-LOOP-01)
@@ -36,7 +36,7 @@
 | `limitBFGS` | `maxIterations` | 方向搜尋 N + 2 次 | reject |
 | `cobyla` | `maxIterations` | 評估 N 次 | reject |
 
-`funEndLoop` 於停止之那一輪不呼叫;`funGenerationBefore` 與 `funGenerationAfter` 每代皆呼叫.`hists` 另含初始一筆.`opt.NCore` 只於每輪(每代)結束時比對,不中途截斷,實際評估次數會超過(JSDoc 與 README 已寫明,程式不改).
+`funEndLoop` 於停止之那一輪不呼叫:因 `NContiguous`、`NCore` 停止者 4 個函數皆然,達 `Nl` 者 `omlSA`、`omlPSO`、`omlACO` 亦然;`omlTA` 於下一輪之開頭才比對 `Nl`,故達 `Nl` 而停止時各輪皆呼叫.`funGenerationBefore` 與 `funGenerationAfter` 每代皆呼叫.`hists` 另含初始一筆.`opt.NCore` 只於每輪(每代)結束時比對,不中途截斷,實際評估次數會超過(JSDoc 與 README 已寫明,程式不改).
 
 ## `funGenerationBefore` 可覆寫之鍵(R-GEN-01、R-GEN-02)
 
@@ -50,6 +50,28 @@
 | `omlSA`、`omlTA` | 無此回呼 | | |
 
 族群大小(`Np`、`Ns`、`Na`)不可覆寫.覆寫值本身之種類不檢(`rulebook_param.md`〈已知不修〉1).
+
+## 依另一選項才有作用之選項(R-DOC-01)
+
+各選項之生效條件寫於該選項之 JSDoc,並與 README〈Common options〉一致;示範、README 與測試只給各函數宣告之鍵(未宣告之鍵依規格忽略而不報錯,寫錯鍵名不會有任何訊息).
+
+| 選項 | 函數 | 生效條件 | 依據 |
+|---|---|---|---|
+| `NRepeat` | 5 個族群演算法 | `UseRepeat` 為 true | `UseRepeat && iContinue >= NContiguous && iRepeat < NRepeat` |
+| 各 `...Dynamic` | 5 個族群演算法 | 對應之 `...Start` 與 `...End` 不同 | `_dynamicValue.mjs` 之首個判斷 |
+| `ModeOutLimit` | `omlACO` | `LocalSearchMethod` 為 `'Neighbor'`、`'TA'`、`'SA'` | 螞蟻自候選清單選點;`_localSearch.mjs` 只轉給 `_sdm`、`omlSA`、`omlTA` |
+| 同上 | `sdm` | `sdmMode` 為 `'Neighbor'` | `sdmGold` 固定用 `'Limit'` |
+| 同上 | `omlDE`、`omlRGA`、`omlHS`、`omlPSO` | 無(本體亦使用);局部搜尋之適用同 `omlACO` | 各檔之 `_modifyParameter(` |
+| `deLanda...` | `omlDE` | `deMutation` 為 7 字元之 4 種 | `size(deMutation) === 7` |
+| `rgaSelection` | `omlRGA` | `rgaCrossover` 不是 `'Guiding Function'` | 該分支不呼叫 `runSelection` |
+| `rgaMutation` | `omlRGA` | 依突變率抽中之變數 | `runMutation` |
+| `UseImmigration`、`LocalSearchMethod` | `omlHS` | 每 `Ns` 次迭代執行 1 次 | `(i + 1) % Ns === 0` |
+| `hsHMC`、`hsPAR...` | `omlHS` | 依 HMCR 取自記憶之變數 | `runHMCImpro` |
+| `hsPA` | `omlHS` | 同上且依 PAR 抽中 | 同上 |
+| `UseForcedExplore` | `omlACO` | 該代沒有執行再搜尋 | `else if (UseForcedExplore)` |
+| `NCore` | `omlSA`、`omlTA` | 沒有給 `calcFitness` | 次數只在內建之計算函數累加 |
+| `x`、`delta`、`dxR` | `goldenSectionLiberate` | `min` 與 `max` 沒有皆給 | 皆給時不呼叫 `setpBracket` |
+| `delta` | `binarySearch` | 從不使用(只檢測) | JSDoc 已寫明 |
 
 ## 站點全集與盤點指令(可重跑)
 

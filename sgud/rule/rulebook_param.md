@@ -61,7 +61,7 @@ xL = c.vs[1]   //檢測之值即使用之值
 | R-PARAM-12 | 判定經 wsemi,不另寫等價實作:`_checkParam.mjs` 之單一值經 `chkValue`、資料陣列經 `chkValues`、opt 讀鍵經 `getOptReader`;`toNum`(`kNumOr`、`kFit`)為 `isenum` 後取 `Number(v)`;`_validateDps.mjs` 之 `dps[i].n` 為 `iseint`、一般物件為 `isPlainObj`;梯度範數(`limitBFGS`)為 `isenum`,NaN、Infinity 視為未收斂;`_checkParam.mjs` 不得再出現自寫種類判定(數字正規式、`Number.isSafeInteger`、`typeof … 'function'`/`'boolean'`/`'string'`、`Array.isArray`、`isPlainObj`/`iseint`/`isestr`)與 `opt[key]` 直接讀取(靜態守門 `test/unit-param-wsemi.test.mjs`) | K4、K6、V4、V11、§7 |
 | R-PARAM-13 | 由適應函數輸出(現解之 fitness)推得之下層選項(局部搜尋 `SA` 之 `saInitialTemperature`、`TA` 之 `taThresholdInitial`)須先判定有效:fitness 為有效數字(`isenum`)取 `max(fitness × 0.05, 1)`,為 ±Infinity(不可行點之懲罰值,`kFit` 允許)、NaN 或非數字取中性預設 1,不得把 Infinity 交給下層(否則整次最佳化 reject);站點 2 處,皆經 `src/_localSearch.mjs` 之 `_fitnessScale` | dspec §3.2〈領域特例由套件宣告〉 |
 | R-PARAM-14 | 轉傳下層函數者為已檢測之值(`chkParams` 回傳之 `c.o`),不轉傳使用端之原始 `opt`,使每鍵只讀一次、檢測之值即各層使用之值;站點 2 處,皆在 `goldenSectionLiberate`(轉給 `setpBracket`、`goldenSection`;`test/unit-opt-once.test.mjs`) | V11、V8 |
-| R-PARAM-15 | `dps`、`schema`、`opt.initSolution` 之讀取(元素、鍵、長度)只在 `src/_validateDps.mjs`,經 `tryRead`,拋錯者以固定字串 `invalid <名稱>: must be readable` 走該函數之失敗通道(字樣同 opt 各鍵),不外洩原錯誤;各鍵只讀一次,只取宣告之鍵(`schema` 之其餘鍵照留,供 `getSchema` 回傳);`dps[i].values` 只確認可讀而不複製(`test/unit-param-unreadable.test.mjs`) | V11、V16、§6 |
+| R-PARAM-15 | `dps`、`schema`、`opt.initSolution` 之讀取(元素、鍵、長度)只在 `src/_validateDps.mjs`,經 `tryRead`,拋錯者以固定字串 `invalid <名稱>: must be readable` 走該函數之失敗通道(字樣同 opt 各鍵),不外洩原錯誤;各鍵只讀一次,只取宣告之鍵(`schema` 之其餘鍵照留,供 `getSchema` 回傳);`dps[i].values` 只確認可讀而不複製;長度之讀取與判定在同一個 `tryRead` 內,不是正整數者視同空陣列;宣告之鍵不論是否可列舉皆採用(`test/unit-param-unreadable.test.mjs`) | V11、V16、§6 |
 
 ## 盤點指令(可重跑)
 
