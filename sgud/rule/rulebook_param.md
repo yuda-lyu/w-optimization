@@ -33,7 +33,7 @@ xL = c.vs[1]   //檢測之值即使用之值
 | `kNumArrN1` | A1,元素 N1 | 陣列(可空),元素為 N2 或標記字串 | 數字轉換,標記字串(任何非數字字串,含 `''`)原樣保留於原位置 | arrBinarySearch(Closest) 之 `arr` |
 | `kBol` | B1 | 只收 `true`、`false` | 無 | 開關選項(`'n'`、`'false'`、`1`、`0` 皆無效) |
 | `kEnum(list)` | S3 | 宣告之字串之一(分大小寫,不去空白,不收陣列包裝) | 無 | 運算子、模式 |
-| `kFun` | F1 | `chkValue` F1(`typeof v === 'function'`) | 無 | `fun`、`funFit`、回呼;`opt.random` 為嚴格鍵,經 `rd.strict` 以 `isfun` 判定(R-PARAM-11) |
+| `kFun` | F1 | `chkValue` F1(`typeof v === 'function'`) | 無 | `fun`、`funFit`、回呼;`opt.random` 為嚴格鍵,經 `rd.strictFun` 判定(R-PARAM-11) |
 | `kObj` | O1 | `chkValue` O1:原型為 `Object.prototype` 或 `null`(含他 realm 之原生 Object 原型)且非陣列、非包裝物件;判型即拋錯者無效 | 無 | `params`(adapter feedback) |
 | `kStr` | S1 | `chkValue` S1:非空原始字串 | 無 | schema 之 `name` |
 | `kFit` | (本套件特例) | 同 N2,另收 `+Infinity`、`-Infinity` | 同 N2 | 適應函數值:`initSolution.fitness`、adapter `feedback` 之 `fitness` |
@@ -58,7 +58,7 @@ xL = c.vs[1]   //檢測之值即使用之值
 | R-PARAM-09 | 標記字串(N1)原樣保留於原位置、不參與運算、不算錯:僅 `arrBinarySearch(Closest)` 之 `arr` 為 N1,`ind` 為原陣列索引 | K8 |
 | R-PARAM-10 | 跨鍵依賴不成立而給了即無效:`omlDE` 之 `Np` ≥ `deMutation` 所需,`omlRGA` 之 `Np` ≥ `rgaCrossover` 所需,`omlHS` 與 `_adapterHS` 之 `Ns` ≥ `hsHMC` 所需 | V10 |
 | R-PARAM-11 | opt 本身非一般物件:宣告嚴格鍵(`random`)之函數拒收 `invalid opt: must be a readable object`,其餘函數視為未給取預設;嚴格鍵給了而非函數即拒收,不改用預設 | V4、§11 |
-| R-PARAM-12 | 判定經 wsemi,不另寫等價實作:`_checkParam.mjs` 之單一值經 `chkValue`、資料陣列經 `chkValues`、opt 讀鍵經 `getOptReader`;`toNum`(`kNumOr`、`kFit`)為 `isenum` 後取 `Number(v)`;`_validateDps.mjs` 之 `dps[i].n` 為 `iseint`、一般物件為 `isPlainObj`;梯度範數(`limitBFGS`)為 `isenum`,NaN、Infinity 視為未收斂;`_checkParam.mjs` 不得再出現自寫種類判定(數字正規式、`Number.isSafeInteger`、`typeof … 'function'`/`'boolean'`/`'string'`、`Array.isArray`、`isPlainObj`/`iseint`/`isestr`)與 `opt[key]` 直接讀取(靜態守門 `test/unit-param-wsemi.test.mjs`) | K4、K6、V4、V11、§7 |
+| R-PARAM-12 | 判定經 wsemi,不另寫等價實作:`_checkParam.mjs` 之單一值經 `chkValue`、資料陣列經 `chkValues`、opt 讀鍵經 `getOptReader`;`toNum`(`kNumOr`、`kFit`)為 `isenum` 後取 `Number(v)`;`_validateDps.mjs` 之 `dps[i].n` 為 `iseint`、一般物件為 `isPlainObj`;梯度範數(`limitBFGS`)為 `isenum`,NaN、Infinity 視為未收斂;嚴格鍵經 `rd.strictFun` 讀取;`getOptReader` 以 `known` 給該入口宣告之全部鍵,`opt.debug` 為 true 時由它提示未宣告之鍵(只列鍵名,同一鍵每行程一次,出口為 `opt.funLog` 或 `console.warn`),未給 `debug` 者無任何輸出,結果不受影響;`debug` 與 `funLog` 不進入回傳之 `o`,故內部互相呼叫不會提示(`test/unit-option-debug.test.mjs`);`_checkParam.mjs` 不得再出現自寫種類判定(數字正規式、`Number.isSafeInteger`、`typeof … 'function'`/`'boolean'`/`'string'`、`Array.isArray`、`isPlainObj`/`iseint`/`isestr`)與 `opt[key]` 直接讀取(靜態守門 `test/unit-param-wsemi.test.mjs`) | K4、K6、V4、V11、§7 |
 | R-PARAM-13 | 由適應函數輸出(現解之 fitness)推得之下層選項(局部搜尋 `SA` 之 `saInitialTemperature`、`TA` 之 `taThresholdInitial`)須先判定有效:fitness 為有效數字(`isenum`)取 `max(fitness × 0.05, 1)`,為 ±Infinity(不可行點之懲罰值,`kFit` 允許)、NaN 或非數字取中性預設 1,不得把 Infinity 交給下層(否則整次最佳化 reject);站點 2 處,皆經 `src/_localSearch.mjs` 之 `_fitnessScale` | dspec §3.2〈領域特例由套件宣告〉 |
 | R-PARAM-14 | 轉傳下層函數者為已檢測之值(`chkParams` 回傳之 `c.o`),不轉傳使用端之原始 `opt`,使每鍵只讀一次、檢測之值即各層使用之值;站點 2 處,皆在 `goldenSectionLiberate`(轉給 `setpBracket`、`goldenSection`;`test/unit-opt-once.test.mjs`) | V11、V8 |
 | R-PARAM-15 | `dps`、`schema`、`opt.initSolution` 之讀取(元素、鍵、長度)只在 `src/_validateDps.mjs`,經 `tryRead`,拋錯者以固定字串 `invalid <名稱>: must be readable` 走該函數之失敗通道(字樣同 opt 各鍵),不外洩原錯誤;各鍵只讀一次,只取宣告之鍵(`schema` 之其餘鍵照留,供 `getSchema` 回傳);`dps[i].values` 只確認可讀而不複製;長度之讀取與判定在同一個 `tryRead` 內,不是正整數者視同空陣列;宣告之鍵不論是否可列舉皆採用(`test/unit-param-unreadable.test.mjs`) | V11、V16、§6 |
@@ -74,9 +74,11 @@ git grep -n -E "isnum\(|ispint\(|isbol\(|arrHas\(|cdbl\(|cint\(|isearr\(" -- src
 git grep -n -E "function isPlainObj|getPrototypeOf" -- src
 git grep -n "wsemi/src/isPlainObj.mjs" -- src
 git grep -n "isPlainObj(" -- src
-# R-PARAM-12 判定經 wsemi(預期: 自寫數字正規式 reNumStr 0 處、Number.isSafeInteger 0 處、opt[key] 直接讀取 0 處; _checkParam.mjs 匯入 isenum、isfun、getOptReader、chkValue、chkValues 各 1 次; _validateDps.mjs 匯入 isPlainObj、iseint 各 1 次; isenum 於 _localSearch.mjs 與 limitBFGS.mjs 各 1 次; oml* 與 sdm 另有 isfun、isestr 之匯入, 屬回呼判定, 非本節)
+# R-PARAM-12 判定經 wsemi(預期: 自寫數字正規式 reNumStr 0 處、Number.isSafeInteger 0 處、opt[key] 直接讀取 0 處; _checkParam.mjs 匯入 isenum、getOptReader、chkValue、chkValues 各 1 次, 不匯入 isfun; _validateDps.mjs 匯入 isPlainObj、iseint 各 1 次; isenum 於 _localSearch.mjs 與 limitBFGS.mjs 各 1 次; oml* 與 sdm 另有 isfun、isestr 之匯入, 屬回呼判定, 非本節)
 git grep -n -E "reNumStr|Number\.isSafeInteger|opt\[key\]" -- src/_checkParam.mjs src/_validateDps.mjs
 git grep -n -E "wsemi/src/(chkValue|chkValues|isenum|iseint|isPlainObj|getOptReader)\.mjs" -- src
+# R-PARAM-12 未宣告之鍵之提示與嚴格鍵(預期各 1 處, 皆在 _checkParam.mjs)
+git grep -n -E "known: keys|rd\.strictFun\(" -- src
 # R-PARAM-13 局部搜尋之下層選項經 _fitnessScale(預期: 呼叫 2 處, 裸 Math.max(currentBest.fitness 0 處)
 git grep -n -E "_fitnessScale\(|Math\.max\(currentBest\.fitness" -- src/_localSearch.mjs
 # R-PARAM-14 轉傳已檢測之值(預期: 2 處, 引數皆為 optChecked)
@@ -100,7 +102,7 @@ node node_modules/mocha/bin/mocha.js --no-parallel test/unit-param-*.test.mjs --
 1. **回呼之回傳值不檢種類**:`funFit`/`fun` 之回傳值(目標函數輸出)與 `funGenerationBefore` 回傳之 `{ params }` 覆寫值非入口參數(規格 §1 入口之定義),不檢.`funFit` 回 `NaN`、`±Infinity` 者視為最差而繼續(R-FIT-01,`rulebook_search.md`);回非數字(`undefined`、`null`、物件)者仍不檢.
 2. **`dps[i].values` 之元素為任意值**:設計變數可用值由 `funFit` 自行解讀(可為數字、字串、列舉),不檢;`initSolution.ps` 之元素為本套件內部結構,不逐一檢.
 3. **係數類 opt 只收 N2,未加範圍**:`saAlpha`、`deF`、`psoC1`、`hsHMCR`、`acoAlpha`、`rgaMutationRate` 等(語意上多為 [0,1] 或正數)現行演算法未強制範圍,收嚴恐拒絕既有可用設定;日後依演算法定範圍時改宣告表即可.
-4. **`binarySearch` 之 `opt.delta`**:讀入後原演算法即未使用(原碼死變數),僅檢測、不使用;屬未完成之預期功能(JSDoc 載有),保留.
+4. (已完成,晚於 1.0.120)`binarySearch` 之 `opt.delta` 為收斂之區間寬度(R-BINARY-01).
 5. (已修,晚於 1.0.117:`goldenSectionLiberate` 於 `goldenSection` 無結果時照回 `null`,見 `rulebook_search.md` 之 R-GOLDEN-01.)
 
 ## 測試矩陣(規格 §8)

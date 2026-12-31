@@ -3,7 +3,7 @@ import { kNum, kObj, kFit, chkParams } from './_checkParam.mjs'
 import { kModeOutLimit } from './_optDecl.mjs'
 import { kSchema, _copySchema } from './_validateDps.mjs'
 import _modifyParameter from './_modifyParameter.mjs'
-import _penalizeFitness from './_penalizeFitness.mjs'
+import _penalizeFitness, { _diffFitness } from './_penalizeFitness.mjs'
 import { _indToParams, _paramsToInd } from './_schemaParams.mjs'
 
 
@@ -27,6 +27,8 @@ import { _indToParams, _paramsToInd } from './_schemaParams.mjs'
 //  taThresholdRatio:   number, 門檻衰減率 (每代 threshold = ratio · threshold), 預設 0.99
 //                      值越小衰減越快; 0.99 平緩, 0.6 快(對齊 omlTA Support 版預設)
 //  ModeOutLimit:       string, 'Mapping' / 'Limit' / 'Random', 預設 'Mapping'
+//  debug:              boolean, 恰為 true 時 opt 含未宣告之鍵(如拼錯)即提示其鍵名, 預設 false, 該鍵仍忽略
+//  funLog:             function, 提示之輸出函數, 僅 debug 為 true 時才讀, 未給用 console.warn
 //
 //API:
 //  suggest()                    —抽一組 params 物件
@@ -116,7 +118,7 @@ function _adapterTA(schema, opt = {}) {
             }
 
             //TA 門檻接受
-            let delta = fitness - current.fitness
+            let delta = _diffFitness(fitness, current.fitness)
             if (delta < currentThreshold) {
                 //接受(改善 delta<0 必接受; 惡化 delta<threshold 才接受)
                 current = { ind, fitness }

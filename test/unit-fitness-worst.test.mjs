@@ -189,7 +189,7 @@ describe('sdm OneGold and Gold from an infeasible current solution', function() 
     }
 
     //spec: 前進方向由兩側鄰點之適應值決定: 取改善較多側, 相同取正向, 只有一側不變差取該側; 現解不可行而兩側皆可行時取適應值較小側.
-    //現解不可行而只有一側可行者沒有可比之改善量, 只取該鄰點(同 1.0.115). 各列: 現解、左鄰點、右鄰點之適應值, 兩個鄰點之後第一個評估之點(null 為不再前進)
+    //現解不可行而只有一側可行者取可行側(兩者皆不可行時差值為 0, 不可行側視為不變差); 兩側皆不可行者為局部最佳, 不再前進. 各列: 現解、左鄰點、右鄰點之適應值, 兩個鄰點之後第一個評估之點(null 為不再前進)
     for (let [y0, yl, yr, next] of [
         [10, 8, 5, '1'],
         [10, 5, 8, '-1'],
@@ -203,8 +203,9 @@ describe('sdm OneGold and Gold from an infeasible current solution', function() 
         [Infinity, 4, 3, '1'],
         [Infinity, 3, 4, '-1'],
         [Infinity, 4, 4, '1'],
-        [Infinity, 4, Infinity, null],
-        [Infinity, Infinity, 4, null],
+        [Infinity, 4, Infinity, '-1'],
+        [Infinity, Infinity, 4, '1'],
+        [Infinity, Infinity, Infinity, null],
     ]) {
         it(`OneGold: current ${y0}, left ${yl}, right ${yr}: ${next === null ? 'only the neighbours are evaluated' : `goes on at ${next}`}`, async function() {
             let t = await run(sdm, (x) => (x[0] === -1 ? yl : x[0] === 1 ? yr : 99), { sdmMode: 'OneGold', initSolution: { ps: [{ ind: 10, value: 0 }], fitness: y0 } }, one())

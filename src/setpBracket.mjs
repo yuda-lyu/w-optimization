@@ -12,13 +12,15 @@ import { declSetpBracket } from './_optDecl.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.setpBracket.test.mjs Github}
  * @memberOf w-optimization
  * @param {Function} fun 輸入適應函數，將傳入變數x，需回傳適應函數值，以求解最小值所在起訖範圍為目標。種類：函數，必給
- * @param {Number|String} x 輸入初始值數字或數字字串。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效
- * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
+ * @param {Number|String} x 輸入初始值數字或數字字串，落在opt.min、opt.max之外者先夾入範圍，不於範圍外評估。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效
+ * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.delta=0.1] 輸入步長，預設0.1。種類：有效數字，正數
  * @param {Number|String} [opt.dxR=2] 輸入步長增長比，預設2。種類：有效數字，正數，或列舉字串'speed'(加速增長)
  * @param {Number|String} [opt.min=-1e20] 輸入搜尋範圍最小值，預設-1e20。種類：有效數字
  * @param {Number|String} [opt.max=1e20] 輸入搜尋範圍最大值，預設1e20。種類：有效數字
- * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,bounded,min,max,guess,fMin,fMax,fGuess；步長增長至非有限數而仍未圍住最小值時resolve為null；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
+ * @param {Boolean} [opt.debug=false] 輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果
+ * @param {Function} [opt.funLog=null] 輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn
+ * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,bounded,min,max,guess,fMin,fMax,fGuess，其中fGuess為guess處之適應值，最小值位於搜尋界限時guess即為該界限；步長增長至非有限數而仍未圍住最小值時resolve為null；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  * @example
  *
  * async function test() {
@@ -91,6 +93,11 @@ async function setpBracket(fun, x, opt = {}) {
     let xMin = c.o.min
     let xMax = c.o.max
 
+    //x, 起點落在範圍外者先夾入, 不於範圍外評估(min大於max者無範圍可夾, 不處理)
+    if (xMin <= xMax) {
+        x = Math.min(Math.max(x, xMin), xMax)
+    }
+
     //countCalc
     let countCalc = 0
 
@@ -108,6 +115,7 @@ async function setpBracket(fun, x, opt = {}) {
     let xU = x
     let xC = x
     let fMin = await func(x)
+    let fC = fMin //xC處之適應值
     let fL = fMin
     let fU = fMin
     let bounded = false
@@ -119,6 +127,7 @@ async function setpBracket(fun, x, opt = {}) {
         if (fL <= fMin) {
             // console.log('fL <= fMin', fL, fMin)
             xC = xL
+            fC = fL
             fMin = fL
             xL = Math.max(xMin, xL - dx)
             fL = await func(xL)
@@ -127,6 +136,7 @@ async function setpBracket(fun, x, opt = {}) {
         if (fU <= fMin) {
             // console.log('fU <= fMin', fU, fMin)
             xC = xU
+            fC = fU
             fMin = fU
             xU = Math.min(xMax, xU + dx)
             fU = await func(xU)
@@ -155,6 +165,14 @@ async function setpBracket(fun, x, opt = {}) {
             return null
         }
 
+    }
+
+    //guess與fGuess須為同一點: 停於搜尋界限時, 最低者為剛評估之界限而非xC; 適應值為NaN而終止者, 取xC處之值
+    if (fC > fMin) {
+        xC = fL <= fMin ? xL : xU
+    }
+    else if (Number.isNaN(fMin)) {
+        fMin = Number(fC)
     }
 
     return {

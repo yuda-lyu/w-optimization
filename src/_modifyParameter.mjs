@@ -7,17 +7,27 @@ import { _defaultRandom } from './_random.mjs'
 //R, 隨機取值之統一出口(見 _random.mjs), 僅 mode 為 'Random' 時用到, 未給用預設(同未有 opt.random 之前)
 function _modifyParameter(ind, iUp, mode = 'Mapping', R = _defaultRandom) {
 
-    //check ind
-    if (!isint(ind)) {
+    //check ind, 整數number(呼叫端之常態)直接使用而不經isint與cint之通用轉換; 加0使-0成為0, 同cint
+    if (Number.isInteger(ind)) {
+        ind = ind + 0
+    }
+    else if (isint(ind)) {
+        ind = cint(ind)
+    }
+    else {
         throw new Error(`ind[${ind}] in not an integer`)
     }
-    ind = cint(ind)
 
-    //check iUp
-    if (!isp0int(iUp)) {
+    //check iUp, 同ind
+    if (Number.isInteger(iUp) && iUp >= 0) {
+        iUp = iUp + 0
+    }
+    else if (isp0int(iUp)) {
+        iUp = cint(iUp)
+    }
+    else {
         throw new Error(`iUp[${iUp}]<0`)
     }
-    iUp = cint(iUp)
 
     //若iUp為0, 代表設計變數僅提供1值, 唯一合法ind即為0
     if (iUp === 0) {

@@ -12,10 +12,11 @@ A tool for optimization algorithm.
 數值最佳化與搜尋演算法之工具集
 
 ## 何時用 / 不適用
-- 適用:自訂函數求最小值:多維用 `nelderMead`、`cobyla`、`limitBFGS`,一維用 `goldenSection` 系列;求最大值請自行取負
+- 適用:自訂函數求最小值:多維用 `nelderMead`、`cobyla`、`limitBFGS`,一維用 `binarySearch`(同步函數、給定範圍內單谷)、`goldenSection` 系列;求最大值請自行取負
 - 適用:以自訂誤差函數做參數擬合
 - 適用:離散設計變數之最佳化(`sdm`、`omlSA`、`omlTA`、`omlDE`、`omlRGA`、`omlHS`、`omlPSO`、`omlACO`,可給 `opt.random` 重現結果)
-- 適用:陣列二分搜尋(`arrBinarySearch`、`arrBinarySearchClosest`)
+- 適用:陣列二分搜尋(`arrBinarySearch`、`arrBinarySearchClosest`;給 `sorted: true` 者陣列須已為升冪)
+- 不適用:不可微之函數(絕對值之和、有折點者)用 `limitBFGS`,請改用 `nelderMead`
 - 不適用:帶限制條件之最佳化(公開之 `cobyla` 未開放限制式)
 - 不適用:線性、多項式、冪次等迴歸,請用 `w-statistic`
 
@@ -24,23 +25,23 @@ A tool for optimization algorithm.
 
 | 名稱 | 參數 | 說明 |
 | --- | --- | --- |
-| WOptimization.arrBinarySearch | arr, x, [opt], [opt.sorted] | 陣列二分搜尋法 |
-| WOptimization.arrBinarySearchClosest | arr, x, [opt], [opt.sorted] | 陣列二分搜尋法，求最接近值 |
-| WOptimization.binarySearch | fun, xMin, xMax, [opt], [opt.delta], [opt.maxIterations] | 二分搜尋法 |
-| WOptimization.cobyla | fun, params, [opt], [opt.maxIterations], [opt.rhobeg], [opt.rhoend] | Michael J. D. Powell之Cobyla求解器 |
-| WOptimization.goldenSection | fun, xL, xU, [opt], [opt.minTolerance], [opt.maxIterations] | 黃金比例搜尋法(1維)，求解最小值所在 |
-| WOptimization.goldenSectionLiberate | fun, x, [opt], [opt.min], [opt.max], [opt.delta], [opt.dxR], [opt.minTolerance], [opt.maxIterations] | 黃金比例搜尋法(1維)，求解最小值所在 |
-| WOptimization.limitBFGS | fun, params, [opt], [opt.maxIterations], [opt.minTolerance], [opt.delta] | L-BFGS法 |
-| WOptimization.nelderMead | fun, params, [opt], [opt.maxIterations], [opt.nonZeroDelta], [opt.delta], [opt.minErrorDelta], [opt.minTolerance], [opt.rho], [opt.chi], [opt.psi], [opt.sigma] | 下山單純形法 |
-| WOptimization.setpBracket | fun, x, [opt], [opt.delta], [opt.dxR], [opt.min], [opt.max] | 步階搜尋法(1維)，求解最小值所在起訖範圍 |
-| WOptimization.sdm | dps, funFit, [opt], [opt.sdmMode], [opt.ModeOutLimit], [opt.calcFitness], [opt.initSolution], [opt.random] | 最陡下降法(Steepest Descent Method) |
-| WOptimization.omlSA | dps, funFit, [opt], [opt.Nl], [opt.NContiguous], [opt.NCore], [opt.ModeOutLimit], [opt.saInitialTemperature], [opt.saAlpha], [opt.UseHists], [opt.funGetBetter], [opt.funEndLoop], [opt.calcFitness], [opt.initSolution], [opt.random] | 模擬退火(Simulated Annealing) |
-| WOptimization.omlTA | dps, funFit, [opt], [opt.Nl], [opt.NContiguous], [opt.NCore], [opt.ModeOutLimit], [opt.taThresholdType], [opt.taThresholdInitial], [opt.UseHists], [opt.funGetBetter], [opt.funEndLoop], [opt.calcFitness], [opt.initSolution], [opt.random] | 門檻接受法(Threshold Accepting，SA之確定性變體) |
-| WOptimization.omlDE | dps, funFit, [opt], [opt.Ng], [opt.Np], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.deCrossoverFactorStart], [opt.deCrossoverFactorEnd], [opt.deCrossoverFactorDynamic], [opt.deFStart], [opt.deFEnd], [opt.deFDynamic], [opt.deLandaStart], [opt.deLandaEnd], [opt.deLandaDynamic], [opt.deMutation], [opt.random] | 差分演化法(Differential Evolution) |
-| WOptimization.omlRGA | dps, funFit, [opt], [opt.Ng], [opt.Np], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.rgaMutationRateStart], [opt.rgaMutationRateEnd], [opt.rgaMutationRateDynamic], [opt.rgaSelection], [opt.rgaCrossover], [opt.rgaMutation], [opt.rgaElitism], [opt.random] | 實數編碼基因演算法(Real-coded Genetic Algorithm) |
-| WOptimization.omlHS | dps, funFit, [opt], [opt.Ni], [opt.Ns], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.hsHMCRStart], [opt.hsHMCREnd], [opt.hsHMCRDynamic], [opt.hsPARStart], [opt.hsPAREnd], [opt.hsPARDynamic], [opt.hsHMC], [opt.hsPA], [opt.random] | 和聲搜尋演算法(Harmony Search) |
-| WOptimization.omlPSO | dps, funFit, [opt], [opt.Nl], [opt.Np], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funEndLoop], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.psoC1Start], [opt.psoC1End], [opt.psoC1Dynamic], [opt.psoC2Start], [opt.psoC2End], [opt.psoC2Dynamic], [opt.psoBeta], [opt.psoGamma], [opt.psoInertiaMin], [opt.random] | 粒子群最佳化(Particle Swarm Optimization) |
-| WOptimization.omlACO | dps, funFit, [opt], [opt.Nl], [opt.Na], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.ModeOutLimit], [opt.UseForcedExplore], [opt.funGetBetter], [opt.funEndLoop], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.acoExploitationRateStart], [opt.acoExploitationRateEnd], [opt.acoExploitationRateDynamic], [opt.acoAlphaStart], [opt.acoAlphaEnd], [opt.acoAlphaDynamic], [opt.acoRoStart], [opt.acoRoEnd], [opt.acoRoDynamic], [opt.random] | 蟻群最佳化(Ant Colony Optimization) |
+| WOptimization.arrBinarySearch | arr, x, [opt], [opt.sorted], [opt.debug], [opt.funLog] | 陣列二分搜尋法 |
+| WOptimization.arrBinarySearchClosest | arr, x, [opt], [opt.sorted], [opt.debug], [opt.funLog] | 陣列二分搜尋法，求最接近值 |
+| WOptimization.binarySearch | fun, xMin, xMax, [opt], [opt.delta], [opt.maxIterations], [opt.debug], [opt.funLog] | 單谷函數之區間縮小搜尋法 |
+| WOptimization.cobyla | fun, params, [opt], [opt.maxIterations], [opt.rhobeg], [opt.rhoend], [opt.debug], [opt.funLog] | Michael J. D. Powell之Cobyla求解器 |
+| WOptimization.goldenSection | fun, xL, xU, [opt], [opt.minTolerance], [opt.maxIterations], [opt.debug], [opt.funLog] | 黃金比例搜尋法(1維)，求解最小值所在 |
+| WOptimization.goldenSectionLiberate | fun, x, [opt], [opt.min], [opt.max], [opt.delta], [opt.dxR], [opt.minTolerance], [opt.maxIterations], [opt.debug], [opt.funLog] | 黃金比例搜尋法(1維)，求解最小值所在 |
+| WOptimization.limitBFGS | fun, params, [opt], [opt.maxIterations], [opt.minTolerance], [opt.delta], [opt.debug], [opt.funLog] | L-BFGS法 |
+| WOptimization.nelderMead | fun, params, [opt], [opt.maxIterations], [opt.nonZeroDelta], [opt.delta], [opt.minErrorDelta], [opt.minTolerance], [opt.rho], [opt.chi], [opt.psi], [opt.sigma], [opt.debug], [opt.funLog] | 下山單純形法 |
+| WOptimization.setpBracket | fun, x, [opt], [opt.delta], [opt.dxR], [opt.min], [opt.max], [opt.debug], [opt.funLog] | 步階搜尋法(1維)，求解最小值所在起訖範圍 |
+| WOptimization.sdm | dps, funFit, [opt], [opt.sdmMode], [opt.ModeOutLimit], [opt.calcFitness], [opt.initSolution], [opt.random], [opt.debug], [opt.funLog] | 最陡下降法(Steepest Descent Method) |
+| WOptimization.omlSA | dps, funFit, [opt], [opt.Nl], [opt.NContiguous], [opt.NCore], [opt.ModeOutLimit], [opt.saInitialTemperature], [opt.saAlpha], [opt.UseHists], [opt.funGetBetter], [opt.funEndLoop], [opt.calcFitness], [opt.initSolution], [opt.random], [opt.debug], [opt.funLog] | 模擬退火(Simulated Annealing) |
+| WOptimization.omlTA | dps, funFit, [opt], [opt.Nl], [opt.NContiguous], [opt.NCore], [opt.ModeOutLimit], [opt.taThresholdType], [opt.taThresholdInitial], [opt.UseHists], [opt.funGetBetter], [opt.funEndLoop], [opt.calcFitness], [opt.initSolution], [opt.random], [opt.debug], [opt.funLog] | 門檻接受法(Threshold Accepting，SA之確定性變體) |
+| WOptimization.omlDE | dps, funFit, [opt], [opt.Ng], [opt.Np], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.deCrossoverFactorStart], [opt.deCrossoverFactorEnd], [opt.deCrossoverFactorDynamic], [opt.deFStart], [opt.deFEnd], [opt.deFDynamic], [opt.deLandaStart], [opt.deLandaEnd], [opt.deLandaDynamic], [opt.deMutation], [opt.random], [opt.debug], [opt.funLog] | 差分演化法(Differential Evolution) |
+| WOptimization.omlRGA | dps, funFit, [opt], [opt.Ng], [opt.Np], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.rgaMutationRateStart], [opt.rgaMutationRateEnd], [opt.rgaMutationRateDynamic], [opt.rgaSelection], [opt.rgaCrossover], [opt.rgaMutation], [opt.rgaElitism], [opt.random], [opt.debug], [opt.funLog] | 實數編碼基因演算法(Real-coded Genetic Algorithm) |
+| WOptimization.omlHS | dps, funFit, [opt], [opt.Ni], [opt.Ns], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.hsHMCRStart], [opt.hsHMCREnd], [opt.hsHMCRDynamic], [opt.hsPARStart], [opt.hsPAREnd], [opt.hsPARDynamic], [opt.hsHMC], [opt.hsPA], [opt.random], [opt.debug], [opt.funLog] | 和聲搜尋演算法(Harmony Search) |
+| WOptimization.omlPSO | dps, funFit, [opt], [opt.Nl], [opt.Np], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.ModeOutLimit], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.funGetBetter], [opt.funEndLoop], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.psoC1Start], [opt.psoC1End], [opt.psoC1Dynamic], [opt.psoC2Start], [opt.psoC2End], [opt.psoC2Dynamic], [opt.psoBeta], [opt.psoGamma], [opt.psoInertiaMin], [opt.random], [opt.debug], [opt.funLog] | 粒子群最佳化(Particle Swarm Optimization) |
+| WOptimization.omlACO | dps, funFit, [opt], [opt.Nl], [opt.Na], [opt.NContiguous], [opt.NRepeat], [opt.NCore], [opt.UseRepeat], [opt.UseImmigration], [opt.LocalSearchMethod], [opt.ModeOutLimit], [opt.UseForcedExplore], [opt.funGetBetter], [opt.funEndLoop], [opt.funGenerationBefore], [opt.funGenerationAfter], [opt.acoExploitationRateStart], [opt.acoExploitationRateEnd], [opt.acoExploitationRateDynamic], [opt.acoAlphaStart], [opt.acoAlphaEnd], [opt.acoAlphaDynamic], [opt.acoRoStart], [opt.acoRoEnd], [opt.acoRoDynamic], [opt.random], [opt.debug], [opt.funLog] | 蟻群最佳化(Ant Colony Optimization) |
 
 <!-- wpt:api:end -->
 
@@ -141,7 +142,18 @@ test()
 `sdm`, which the local search uses, takes `opt.random` as well. The adapter factories (`_adapterACO`, `_adapterHS`, `_adapterSA`, `_adapterTA`) do not take `opt.random` and keep using `Math.random`.
 
 ### The result of goldenSection
-`goldenSection` and `goldenSectionLiberate` resolve `{ count, x, y }`, or `null` when the interval has not converged to `minTolerance` or the function gives something that is not a number (`NaN` included) at the two inner points of the last interval, or the given range is so wide that its width overflows; check for `null` before reading the result. `x` is the middle of the converged interval and `y` is **the mean of the function at its two inner points, not `fun(x)`**; the two differ slightly. Call `fun(x)` once more if the value at `x` is needed. When an end point of the given range is lower, `x` is that end point and `y` is its value.
+`goldenSection` and `goldenSectionLiberate` resolve `{ count, x, y }`, or `null` when the interval has not converged to `minTolerance` or the function gives something that is not a number (`NaN` included) at the two inner points of the last interval, or the given range is so wide that its width overflows; check for `null` before reading the result. `x` is the middle of the converged interval and `y` is **the mean of the function at its two inner points, not `fun(x)`**; the two differ slightly. Call `fun(x)` once more if the value at `x` is needed. When an end point of the given range is lower, `x` is that end point (the lower one when both are) and `y` is its value.
+
+### What the continuous searches can and can not do
+All of them search for one minimum near the start or inside the range; none of them proves that it is the lowest one.
+
+* **`binarySearch`** needs a function with one valley inside `[xMin, xMax]`: falling then rising, only falling, or only rising. It keeps the lowest point evaluated so far with its two neighbors and narrows the range around it; a minimum at an end gives exactly that end. `opt.delta` is the width at which it ends (default: the width of the range times `1e-9`). When the function has several valleys, one of the low points is returned.
+* **`limitBFGS`** needs a function that can be differentiated and that does not lose digits. The gradient comes from `fun` at `x + delta` and `x - delta`. It usually rejects instead of giving a result when the slopes on both sides of the minimum differ (corners, sums of absolute values), when the minimum is within about `opt.delta` of an infeasible region (`Infinity`), when `fun` carries noise (a relative noise of `1e-9` is already too much for the default `opt.minTolerance`), or when the variables are far from the size of 1 (minima about `1e-6` or `1e6` wide). With the default `opt.delta` a variable of about `1.4e11` or more is rejected, because `x + delta` and `x - delta` are the same number. In narrow curved valleys (the Rosenbrock function) 2 and 3 variables converged in all our trials, 5 and 10 variables in 7 to 8 of 10.
+* **`nelderMead`** needs no gradient. `opt.minErrorDelta` and `opt.minTolerance` are absolute values: convert the variables and the function to about the size of 1 first. When the function is flat around the start (the first points have the same value and are close together), it ends there, so a result does not prove that the start was improved. In our trials it became unreliable from 3 variables on for functions with corners, and from 5 variables on for flat bottoms with sharp edges and for the Rosenbrock function; start again from the result, or from several points, and keep the lowest.
+* **`goldenSection`** needs one valley as well; `goldenSectionLiberate` looks for the range by itself, starting from `x`.
+
+### Misspelled options (`opt.debug`)
+A key of `opt` that a function does not declare is ignored. Give `debug: true` to be told about it: every function and adapter then reports `[w-optimization] invalid opt.<key>: unknown option, ignored` once per key and process, through `opt.funLog(message, { fn, reason, key })` when it is a function, otherwise through `console.warn`. Only the name of the key is reported, never its value, and the result is the same with or without it.
 
 ### Iteration limits
 The number of rounds that are really run when the limit is `N`:
@@ -153,7 +165,7 @@ The number of rounds that are really run when the limit is `N`:
 | `omlHS` | `Ni` | `N + 1` improvisations (index `0` to `N`) | resolves, `stopNi` is `N` |
 | `omlTA` | `Nl` | `N` loops (index `0` to `N - 1`) | resolves, `stopNl` is `N` |
 | `goldenSection`, `goldenSectionLiberate` | `maxIterations` | `N - 1` reductions of the interval | resolves `null` if the interval is still wider than `minTolerance`, otherwise the result |
-| `binarySearch` | `maxIterations` | `N` checks | returns `null` |
+| `binarySearch` | `maxIterations` | `N` checks of the width, with one more evaluation after each one that has not converged (at most `N + 2` evaluations; about 45 rounds are enough for the default `opt.delta`) | returns `null` |
 | `nelderMead` | `maxIterations` | `N` iterations | resolves the best point so far |
 | `limitBFGS` | `maxIterations` | `N + 2` line searches | rejects `iterator > maxIterations[N]` |
 | `cobyla` | `maxIterations` | `N` calls of `fun` | rejects `maxIterations error` |
@@ -438,7 +450,7 @@ Calls that change from silent to error:
 | `setpBracket(f, x, { dxR: 3 })` | `dxR` was ignored | `dxR` (positive number, or `'speed'`) takes effect |
 | `_adapter*` with an invalid `schema`, `feedback(params, fitness)` with a non-number `fitness` | garbage or `TypeError` | throws `invalid schema...` / `invalid fitness: must be a number or numeric string` |
 
-Other changes: `nelderMead` no longer writes into the array you pass as `params`; `binarySearch` still validates `opt.delta` but does not use it (as before).
+Other changes: `nelderMead` no longer writes into the array you pass as `params`; `binarySearch` still validated `opt.delta` without using it in that version (it is used now, see "version after 1.0.120" below).
 
 ### Judgement through wsemi, `opt` that is not a plain object, penalty value `Infinity` with local search
 
@@ -453,7 +465,7 @@ The input checks now use the wsemi judgement functions (`isenum`, `iseint`, `isf
 | `opt` that is not a plain object (`'abc'`, `5`, `[]`, a class instance, a `Map`, a function, a revoked Proxy), for `binarySearch`, `arrBinarySearch`, `arrBinarySearchClosest`, `goldenSection`, `goldenSectionLiberate`, `setpBracket`, `nelderMead`, `cobyla`, `limitBFGS` and the four `_adapter*` | `invalid opt: must be a plain object` | treated as not given: every key takes its default (no error) |
 | the same `opt`, for `omlSA`, `omlTA`, `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` and `sdm` (they declare `opt.random`, a key that decides reproducibility and is never replaced by a default) | `invalid opt: must be a plain object` | `invalid opt: must be a readable object` (the message changed, still rejected before any fitness call) |
 | `opt.random` that throws when read (an accessor that throws) | `invalid opt.random: must be readable` | `invalid opt.random: must be a function` |
-| `opt` keys are read as own properties only (each key once), through the wsemi reader | read with `opt[key]` (the prototype chain and a Proxy `get` trap were consulted) | an inherited key is not read, and a Proxy is read through its `getOwnPropertyDescriptor` trap (its `get` trap is not consulted; a throwing trap makes that key invalid `invalid opt.<key>: must be readable`); the reader also reads `opt.debug` (and `opt.funLog` when `debug` is `true`) once, never prints a warning here |
+| `opt` keys are read as own properties only (each key once), through the wsemi reader | read with `opt[key]` (the prototype chain and a Proxy `get` trap were consulted) | an inherited key is not read, and a Proxy is read through its `getOwnPropertyDescriptor` trap (its `get` trap is not consulted; a throwing trap makes that key invalid `invalid opt.<key>: must be readable`); the reader also reads `opt.debug` (and `opt.funLog` when `debug` is `true`) once, and printed no warning in that version (see "version after 1.0.120" below) |
 | `limitBFGS` whose gradient norm is `NaN` or `Infinity` (the fitness function returns `NaN`, or a step lands in an `Infinity` penalty region) | went on iterating with a meaningless norm | rejects `the norm of the gradient was unconverged` (a gradient whose squared components overflow, about 1e154 and above, is also unconverged) |
 | `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` with `LocalSearchMethod` `'SA'` or `'TA'` (the only functions with a `LocalSearchMethod`) when the fitness function returns `Infinity` (a penalty value) for the current best solution | the whole call rejected `invalid opt.saInitialTemperature: must be a valid number` (or `taThresholdInitial`) | works: the initial temperature (SA) or threshold (TA) of the local search is 5% of the fitness, at least 1, and is 1 when the fitness is `±Infinity` |
 
@@ -537,6 +549,34 @@ With a fixed `opt.random` (or a fixed `Math.random`) and ordinary input, the res
 | `goldenSection` / `goldenSectionLiberate` whose `fun` returns finite values with a sum that is not (above about `9e307`) | the average became `Infinity`, so an end of the range was returned, or `y` was `-Infinity` | `y` is the average | nothing |
 | `opt.initSolution` of `omlSA`, `omlTA` and `sdm` whose `ps` or `fitness` is not enumerable | rejected as if the key were missing | the key is used, as `values` of `dps` and `name` of `schema` are | nothing |
 | `dps`, `dps[i].values`, `schema` or `schema[i].values` whose `length` is not a positive integer (a Proxy) | a `TypeError`, or a message about another item | `invalid dps: must be a non-empty array` and the like; `must be readable` when comparing the length throws | nothing, unless the error is compared |
+
+### The minimum of `binarySearch` and `limitBFGS`, infeasible starts, small populations, `opt.debug` (version after 1.0.120)
+
+What is not listed here is unchanged bit for bit: `cobyla`, `arrBinarySearch`, `arrBinarySearchClosest`, and with a fixed `opt.random` the points that are evaluated, their order and the results of `omlSA`, `omlTA`, `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` and `sdm`.
+
+| Call | Before | Now | What to do |
+|---|---|---|---|
+| `binarySearch` with the minimum inside the range | usually another point: `(x - 3) ** 2` on `[0, 5]` gave `x: 2.5`, `Math.sin` of degrees on `[90, 300]` gave `300` | the minimum (`3` and `270`, to about `1e-9` of the width of the range) | compute stored results again |
+| `opt.delta` of `binarySearch` | checked but not used | the width of the range at which the search ends; the default is the width of the given range times `1e-9` | leave it out, or give the accuracy wanted for `x`: a value such as `0.1` now gives a coarse result |
+| `opt.maxIterations` of `binarySearch` below about 45, without `opt.delta` | could give a result | `null`, because the range is still too wide | give 45 or more (the default is 100), or a larger `opt.delta` |
+| `binarySearch` with `xMin` above `xMax` | returned one of the points, usually not the minimum | the same as with the two exchanged | nothing |
+| `binarySearch` whose `fun` returns something that is not a finite number | the value was compared as it was | the worst value; `null` when no value is finite | return a finite number for a point that is really the best |
+| `limitBFGS`, every call | one-sided differences: most smooth functions, even `(x - 3) ** 2`, were rejected with `iterator > maxIterations[200]` | central differences: they converge; `count`, `x` and `y` differ from before | remove a special `opt.delta` that was only needed to converge; compute stored results again |
+| `limitBFGS` with a function that can not be differentiated, such as a sum of absolute errors | could stop by chance at a point that was not the minimum | can be rejected with `iterator > maxIterations[200]` | use `nelderMead`, or try a larger `opt.delta` such as `0.001` |
+| `limitBFGS` whose start is already flat | `count` was `2 * n` for `n` variables | `2 * n + 1`: the start itself is evaluated once more | nothing |
+| `limitBFGS` with a variable of about `1.4e11` or more and the default `opt.delta` | returned the start as the result | rejects `the norm of the gradient was unconverged` | convert the variable, or give a larger `opt.delta` |
+| `nelderMead` with a start value that is not `0` but so small that its first step (5% of it) is below `opt.minTolerance`, about `2e-4` with the defaults | could end at the start | the first step is `opt.delta`, as for `0` | nothing |
+| `omlDE`, `omlRGA`, `omlHS`, `omlPSO`, `omlACO` with `LocalSearchMethod: 'NelderMead'` (the default) and available values of that size | the same as above | the same as above; with a fixed seed the result can differ | nothing |
+| `goldenSection` / `goldenSectionLiberate` whose two ends are both lower than the inside | the lower end `xL` was returned even when `xU` was lower still | the lower one of the two | nothing |
+| `setpBracket` / `goldenSectionLiberate` with a start outside `opt.min` or `opt.max` | `fun` was evaluated outside the limits | the start is moved to the limit first | nothing |
+| `guess` and `fGuess` of `setpBracket` | could belong to two different points | `fGuess` is the value at `guess`, the lowest point evaluated | nothing |
+| `omlSA`, `omlTA`, `_adapterSA`, `_adapterTA` and the local searches `'SA'` and `'TA'`, when the current point and its neighbor are both infeasible (`Infinity`) | stayed where they were until they stopped | move as between two points of equal height, so they can leave an infeasible region | nothing; with a fixed seed only a run that meets this case changes |
+| `sdm` with `sdmMode` `'OneGold'` or `'Gold'` (and the same `LocalSearchMethod`) from an infeasible start with a feasible point on one side | that side gave no direction | the search goes to that side | the same as above |
+| `omlRGA` with `Np` equal to the number of parents that `opt.rgaCrossover` needs (2, 3 or 4), or with `'Roulette Wheel Selection'` when all the candidates are infeasible | the parents of one child were often the same individual | they are always different individuals | nothing; with a fixed seed the result changes in these cases only |
+| `omlPSO` whose restart (`UseRepeat`, on by default) finds a better particle than the best so far | the next loop was still drawn to the old best | drawn to the new one | nothing; with a fixed seed the result changes in this case only |
+| `omlTA` with a very large `Nl` | reserved a list of `Nl` numbers: slow, or rejected with `Invalid array length` | the threshold of each loop is computed when it is needed, with the same value | nothing |
+| `limitBFGS`, `nelderMead` and `cobyla` whose `fun` changes the array it receives | changed the search itself, and the result could be wrong | `fun` receives a copy | nothing |
+| `opt.debug: true` with a key that is not declared | no message | reported once, see "Misspelled options" above | correct the name of the key |
 
 ## Documentation
 To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-optimization/global.html).

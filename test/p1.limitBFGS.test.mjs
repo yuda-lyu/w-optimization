@@ -14,12 +14,12 @@ describe('limitBFGS', function() {
     let rt1 = { count: 85, y: -1, x: [-90.00000038876705] }
 
     // console.log(await limitBFGS(fun, [87]))
-    // => { count: 98, y: -1, x: [ -89.99999967036541 ] }
-    let rt2 = { count: 98, y: -1, x: [-89.99999967036541] }
+    // => { count: 98, y: -1, x: [ -89.99999992297543 ] }
+    let rt2 = { count: 98, y: -1, x: [-89.99999992297543] }
 
     // console.log(await limitBFGS(fun, [90]))
-    // => { count: 2, y: 1, x: [ 90 ] }
-    let rt3 = { count: 2, y: 1, x: [90] }
+    // => { count: 3, y: 1, x: [ 90 ] }
+    let rt3 = { count: 3, y: 1, x: [90] }
 
     it(`should return ${JSON.stringify(rt1)} when input fun, [0]`, async function() {
         let rr = await limitBFGS(fun, [0])

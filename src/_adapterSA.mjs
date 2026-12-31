@@ -3,7 +3,7 @@ import { kNum, kObj, kFit, chkParams } from './_checkParam.mjs'
 import { kModeOutLimit } from './_optDecl.mjs'
 import { kSchema, _copySchema } from './_validateDps.mjs'
 import _modifyParameter from './_modifyParameter.mjs'
-import _penalizeFitness from './_penalizeFitness.mjs'
+import _penalizeFitness, { _diffFitness } from './_penalizeFitness.mjs'
 import { _indToParams, _paramsToInd } from './_schemaParams.mjs'
 
 
@@ -20,6 +20,8 @@ import { _indToParams, _paramsToInd } from './_schemaParams.mjs'
 //                        提示: 溫度應跟 fitness 量級匹配, 例 fitness ≈ 1000 時建議 T ≈ 10-100
 //  saAlpha:              number, 溫度衰減率 (改善時 T = α·T), 預設 0.9
 //  ModeOutLimit:         string, 'Mapping' / 'Limit' / 'Random', 預設 'Mapping'
+//  debug:                boolean, 恰為 true 時 opt 含未宣告之鍵(如拼錯)即提示其鍵名, 預設 false, 該鍵仍忽略
+//  funLog:               function, 提示之輸出函數, 僅 debug 為 true 時才讀, 未給用 console.warn
 //
 //API:
 //  suggest()                    —抽一組 params 物件(第 1 次為隨機初始, 之後為當前點之鄰點)
@@ -111,7 +113,7 @@ function _adapterSA(schema, opt = {}) {
             }
 
             //後續: SA 接受判定
-            let delta = fitness - current.fitness
+            let delta = _diffFitness(fitness, current.fitness)
             if (delta < 0) {
                 //改善 → 必接受, 降溫
                 current = { ind, fitness }

@@ -184,7 +184,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="arrBinarySearch.mjs.html">arrBinarySearch.mjs</a>, <a href="arrBinarySearch.mjs.html#line28">line 28</a>
+        <a href="arrBinarySearch.mjs.html">arrBinarySearch.mjs</a>, <a href="arrBinarySearch.mjs.html#line30">line 30</a>
     </li></ul></dd>
     
 
@@ -373,7 +373,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -436,7 +436,87 @@
                 </td>
             
 
-            <td class="description last"><p>輸入陣列arr是否已經排序，若陣列已排序可加快速度，預設為false。種類：布林，只收true或false('true'、'n'、1等皆為無效)</p></td>
+            <td class="description last"><p>輸入陣列arr是否已經由小到大(升冪)排序，已排序者給true可省去排序而加快速度，預設為false；給true時不檢查次序，陣列為降冪或未排序者會找不到或回傳錯誤之元素。種類：布林，只收true或false('true'、'n'、1等皆為無效)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
         </tr>
 
     
@@ -513,7 +593,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="arrBinarySearchClosest.mjs.html">arrBinarySearchClosest.mjs</a>, <a href="arrBinarySearchClosest.mjs.html#line31">line 31</a>
+        <a href="arrBinarySearchClosest.mjs.html">arrBinarySearchClosest.mjs</a>, <a href="arrBinarySearchClosest.mjs.html#line33">line 33</a>
     </li></ul></dd>
     
 
@@ -702,7 +782,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -765,7 +845,87 @@
                 </td>
             
 
-            <td class="description last"><p>輸入陣列arr是否已經排序，若陣列已排序可加快速度，預設為false。種類：布林，只收true或false('true'、'n'、1等皆為無效)</p></td>
+            <td class="description last"><p>輸入陣列arr是否已經由小到大(升冪)排序，已排序者給true可省去排序而加快速度，預設為false；給true時不檢查次序，陣列為降冪或未排序者會找不到或回傳錯誤之元素。種類：布林，只收true或false('true'、'n'、1等皆為無效)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
         </tr>
 
     
@@ -835,14 +995,16 @@
 <dl class="details">
     
     <dt class="tag-description">Description:</dt>
-    <dd class="tag-description"><ul class="dummy"><li><p>二分搜尋法</p>
+    <dd class="tag-description"><ul class="dummy"><li><p>單谷函數之區間縮小搜尋法</p>
+<p>求單一變數適應函數於閉區間[xMin,xMax]內之最小值位置。適應函數於區間內須為單谷：先降後升、只降或只升；非單谷者(例如有多個局部最小值)回傳其中一個低點，不保證為區間內最小值</p>
+<p>任一時刻保留已評估之最低點與其左右相鄰點，每輪只於較寬一側多評估一點，區間只往最低點兩側縮小；最小值位於端點時x恰為該端點</p>
 <p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.binarySearch.test.mjs">Github</a></p></li></ul></dd>
     
 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="binarySearch.mjs.html">binarySearch.mjs</a>, <a href="binarySearch.mjs.html#line33">line 33</a>
+        <a href="binarySearch.mjs.html">binarySearch.mjs</a>, <a href="binarySearch.mjs.html#line56">line 56</a>
     </li></ul></dd>
     
 
@@ -889,7 +1051,7 @@
 
     <h5 class="h5-examples">Example</h5>
     
-    <pre class="prettyprint"><code>function fun(param) {    let x = param / 180 * Math.PI    return Math.sin(x)}console.log(binarySearch(fun, 90, 300))// => { y: -0.8660254037844386, x: 300 }console.log(binarySearch(fun, 90, 267))// => { y: -0.9986295347545739, x: 267 }console.log(binarySearch(fun, 90, 270))// => { y: -1, x: 270 }</code></pre>
+    <pre class="prettyprint"><code>function fun(param) {    let x = param / 180 * Math.PI    return Math.sin(x)}console.log(binarySearch(fun, 90, 300))// => { y: -1, x: 269.999999868896 }console.log(binarySearch(fun, 90, 267))// => { y: -0.9986295347545739, x: 267 }console.log(binarySearch(fun, 90, 270))// => { y: -1, x: 270 }</code></pre>
 
 
 
@@ -952,7 +1114,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入變數x，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入變數x，需同步回傳適應函數值，以求解最小值為目標；回傳值非有限數字者(NaN、Infinity、-Infinity、字串等)視為最差。種類：函數，必給</p></td>
         </tr>
 
     
@@ -991,7 +1153,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入初始搜尋範圍最小值數字或數字字串。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效</p></td>
+            <td class="description last"><p>輸入初始搜尋範圍最小值數字或數字字串；大於xMax時兩者互換後求解，等於xMax時只評估該點。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效</p></td>
         </tr>
 
     
@@ -1070,7 +1232,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -1131,12 +1293,10 @@
             
                 <td class="default">
                 
-                    <code>0.1</code>
-                
                 </td>
             
 
-            <td class="description last"><p>輸入步長，預設0.1。種類：有效數字，正數(現行演算法未使用此值，僅檢測)</p></td>
+            <td class="description last"><p>輸入收斂之區間寬度(絕對值)，區間寬度小於等於此值即結束，未給時為初始寬度之1e-9倍；函數於最小值附近平坦時，x之精度另受函數值之浮點精度限制(例如二次函數約為1e-8倍之尺度)。種類：有效數字，正數</p></td>
         </tr>
 
     
@@ -1179,7 +1339,87 @@
                 </td>
             
 
-            <td class="description last"><p>輸入最大搜尋次數，預設100，至多檢查該輪數。種類：有效數字，正整數</p></td>
+            <td class="description last"><p>輸入最大搜尋次數，預設100，至多檢查該輪數，未收斂時每輪多評估1次再檢查；opt.delta未給時至多約需45輪。種類：有效數字，正整數</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
         </tr>
 
     
@@ -1212,7 +1452,7 @@
 
         
 <div class="param-desc">
-    <p>回傳求解後結果物件，含鍵值x,y，x為求解後變數值，y為最優適應函數值；達opt.maxIterations而仍未求得時回傳null；輸入無效時同步throw Error，訊息格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳求解後結果物件，含鍵值x,y，x為全部已評估點中函數值最低者，y為x處之適應函數值；達opt.maxIterations而仍未收斂，或全部已評估點皆非有限數字時回傳null；輸入無效時同步throw Error，訊息格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -1258,7 +1498,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="cobyla.mjs.html">cobyla.mjs</a>, <a href="cobyla.mjs.html#line1299">line 1299</a>
+        <a href="cobyla.mjs.html">cobyla.mjs</a>, <a href="cobyla.mjs.html#line1301">line 1301</a>
     </li></ul></dd>
     
 
@@ -1389,7 +1629,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標；每次收到新陣列，改寫該陣列不影響求解。種類：函數，必給</p></td>
         </tr>
 
     
@@ -1465,7 +1705,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -1619,6 +1859,86 @@ test()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -1693,7 +2013,7 @@ test()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="goldenSection.mjs.html">goldenSection.mjs</a>, <a href="goldenSection.mjs.html#line41">line 41</a>
+        <a href="goldenSection.mjs.html">goldenSection.mjs</a>, <a href="goldenSection.mjs.html#line43">line 43</a>
     </li></ul></dd>
     
 
@@ -1936,7 +2256,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -2049,6 +2369,86 @@ test()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -2078,7 +2478,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值：x為收斂區間之中點時，y為該區間兩內點適應值之平均而不是x處之適應值，需要x處之值者自行以x再計算一次；x為起訖端點時，y為該端點之適應值。達opt.maxIterations而區間寬度仍大於opt.minTolerance，或適應函數於收斂區間之內點回傳非數字(含NaN)，或xU減xL之寬度超出數值上限而算不出位置時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數值，y為最優適應函數值：x為收斂區間之中點時，y為該區間兩內點適應值之平均而不是x處之適應值，需要x處之值者自行以x再計算一次；x為起訖端點時(該端點之適應值低於前述平均；兩端皆低於者取較低之一端，等高取xL)，y為該端點之適應值。達opt.maxIterations而區間寬度仍大於opt.minTolerance，或適應函數於收斂區間之內點回傳非數字(含NaN)，或xU減xL之寬度超出數值上限而算不出位置時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -2123,7 +2523,7 @@ test()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="goldenSectionLiberate.mjs.html">goldenSectionLiberate.mjs</a>, <a href="goldenSectionLiberate.mjs.html#line46">line 46</a>
+        <a href="goldenSectionLiberate.mjs.html">goldenSectionLiberate.mjs</a>, <a href="goldenSectionLiberate.mjs.html#line48">line 48</a>
     </li></ul></dd>
     
 
@@ -2287,7 +2687,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入初始值數字或數字字串，opt.min與opt.max皆給時只檢測而不使用。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效</p></td>
+            <td class="description last"><p>輸入初始值數字或數字字串，opt.min與opt.max皆給時只檢測而不使用；只給其一而落在其外者先夾至該界限。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效</p></td>
         </tr>
 
     
@@ -2327,7 +2727,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -2608,6 +3008,86 @@ test()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -2683,7 +3163,7 @@ Fork: <a href="https://github.com/yanceyou/bfgs-algorithm/blob/master/lib/BFGSAl
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="limitBFGS.mjs.html">limitBFGS.mjs</a>, <a href="limitBFGS.mjs.html#line106">line 106</a>
+        <a href="limitBFGS.mjs.html">limitBFGS.mjs</a>, <a href="limitBFGS.mjs.html#line111">line 111</a>
     </li></ul></dd>
     
 
@@ -2741,10 +3221,10 @@ Fork: <a href="https://github.com/yanceyou/bfgs-algorithm/blob/master/lib/BFGSAl
     // => { count: 85, y: -1, x: [ -90.00000038876705 ] }
 
     console.log(await limitBFGS(fun, [87]))
-    // => { count: 98, y: -1, x: [ -89.99999967036541 ] }
+    // => { count: 98, y: -1, x: [ -89.99999992297543 ] }
 
     console.log(await limitBFGS(fun, [90]))
-    // => { count: 2, y: 1, x: [ 90 ] }
+    // => { count: 3, y: 1, x: [ 90 ] }
 
 }
 
@@ -2814,7 +3294,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標；每次收到新陣列，改寫該陣列不影響求解。種類：函數，必給</p></td>
         </tr>
 
     
@@ -2890,7 +3370,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -3042,7 +3522,87 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入求解近似梯度時步長，預設1e-5。種類：有效數字，正數</p></td>
+            <td class="description last"><p>輸入以中央差分求解近似梯度時之步長，各變數評估x+delta與x-delta兩點，預設1e-5；變數絕對值過大而x+delta與x-delta無法分辨時(預設delta時約為1.4e11以上)無法求梯度。種類：有效數字，正數</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
         </tr>
 
     
@@ -3075,7 +3635,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；起點之梯度範數已小於opt.minTolerance時(含起點恰為極大值或鞍點)視為已收斂，x即為起點；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或一步落入Infinity之懲罰區)時reject字串<code>the norm of the gradient was unconverged</code>；方向搜尋未收斂或於收斂處得非數字時reject字串<code>can not find approximate stepsize</code></p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；起點之梯度範數已小於opt.minTolerance時(含起點恰為極大值或鞍點)視為已收斂，x即為起點，此時另評估1次起點以取得y；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或x+delta落入Infinity之懲罰區，或x+delta與x-delta無法分辨)時reject字串<code>the norm of the gradient was unconverged</code>；方向搜尋未收斂或於收斂處得非數字時reject字串<code>can not find approximate stepsize</code></p>
 </div>
 
 
@@ -3113,6 +3673,8 @@ test()
     
     <dt class="tag-description">Description:</dt>
     <dd class="tag-description"><ul class="dummy"><li><p>下山單純形法</p>
+<p>opt.minErrorDelta與opt.minTolerance為絕對值，不隨變數與適應函數之大小調整：變數與適應函數值宜先換算至1附近再求解，否則量級過小者會過早結束，過大者會多做無益之迭代</p>
+<p>起點附近適應函數平坦(初始單純形各點之值相同)時會原地縮小後結束並回傳起點附近之點，有回傳結果不代表已改善起點，須自行與起點之適應函數值比較</p>
 <p>Fork: <a href="https://github.com/benfred/fmin/blob/master/src/nelderMead.js">nelderMead.js</a></p>
 <p>Rela: <a href="https://www.zhangzk.net/docs/publications/thesis.pdf">张在坤/无导数优化方法的研究</a></p>
 <p>Unit Test: <a href="https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.nelderMead.test.mjs">Github</a></p></li></ul></dd>
@@ -3121,7 +3683,7 @@ test()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="nelderMead.mjs.html">nelderMead.mjs</a>, <a href="nelderMead.mjs.html#line240">line 240</a>
+        <a href="nelderMead.mjs.html">nelderMead.mjs</a>, <a href="nelderMead.mjs.html#line246">line 246</a>
     </li></ul></dd>
     
 
@@ -3427,7 +3989,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標。種類：函數，必給</p></td>
+            <td class="description last"><p>輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標；每次收到新陣列，改寫該陣列不影響求解。種類：函數，必給</p></td>
         </tr>
 
     
@@ -3503,7 +4065,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -3653,7 +4215,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入步長(初始單純形中零值變數之位移)，預設0.001。種類：有效數字，正數</p></td>
+            <td class="description last"><p>輸入步長，為初始單純形中零值變數之位移，以及非零變數乘以opt.nonZeroDelta所得位移之絕對值小於opt.minTolerance(且小於此值)時改用之位移，預設0.001。種類：有效數字，正數</p></td>
         </tr>
 
     
@@ -3696,7 +4258,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最小誤差步長，預設1e-6。種類：有效數字，正數</p></td>
+            <td class="description last"><p>輸入最小誤差步長(單純形最高與最低適應函數值之差，絕對值)，預設1e-6，與opt.minTolerance同時成立才結束。種類：有效數字，正數</p></td>
         </tr>
 
     
@@ -3739,7 +4301,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入最小收斂門檻值，預設1e-5。種類：有效數字，正數</p></td>
+            <td class="description last"><p>輸入最小收斂門檻值(單純形最佳兩點各變數之差，絕對值)，預設1e-5。種類：有效數字，正數</p></td>
         </tr>
 
     
@@ -3915,6 +4477,86 @@ test3()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -3988,7 +4630,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlACO.mjs.html">omlACO.mjs</a>, <a href="omlACO.mjs.html#line56">line 56</a>
+        <a href="omlACO.mjs.html">omlACO.mjs</a>, <a href="omlACO.mjs.html#line58">line 58</a>
     </li></ul></dd>
     
 
@@ -4169,7 +4811,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -5188,6 +5830,86 @@ test3()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -5261,7 +5983,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlDE.mjs.html">omlDE.mjs</a>, <a href="omlDE.mjs.html#line56">line 56</a>
+        <a href="omlDE.mjs.html">omlDE.mjs</a>, <a href="omlDE.mjs.html#line58">line 58</a>
     </li></ul></dd>
     
 
@@ -5442,7 +6164,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -6423,6 +7145,86 @@ test3()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -6496,7 +7298,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlHS.mjs.html">omlHS.mjs</a>, <a href="omlHS.mjs.html#line53">line 53</a>
+        <a href="omlHS.mjs.html">omlHS.mjs</a>, <a href="omlHS.mjs.html#line55">line 55</a>
     </li></ul></dd>
     
 
@@ -6677,7 +7479,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -7569,6 +8371,86 @@ test3()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -7642,7 +8524,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlPSO.mjs.html">omlPSO.mjs</a>, <a href="omlPSO.mjs.html#line54">line 54</a>
+        <a href="omlPSO.mjs.html">omlPSO.mjs</a>, <a href="omlPSO.mjs.html#line56">line 56</a>
     </li></ul></dd>
     
 
@@ -7823,7 +8705,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -8802,6 +9684,86 @@ test3()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -8875,7 +9837,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlRGA.mjs.html">omlRGA.mjs</a>, <a href="omlRGA.mjs.html#line73">line 73</a>
+        <a href="omlRGA.mjs.html">omlRGA.mjs</a>, <a href="omlRGA.mjs.html#line75">line 75</a>
     </li></ul></dd>
     
 
@@ -9056,7 +10018,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -9899,6 +10861,86 @@ test3()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -9974,7 +11016,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlSA.mjs.html">omlSA.mjs</a>, <a href="omlSA.mjs.html#line40">line 40</a>
+        <a href="omlSA.mjs.html">omlSA.mjs</a>, <a href="omlSA.mjs.html#line42">line 42</a>
     </li></ul></dd>
     
 
@@ -10155,7 +11197,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -10667,6 +11709,86 @@ test3()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -10742,7 +11864,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="omlTA.mjs.html">omlTA.mjs</a>, <a href="omlTA.mjs.html#line94">line 94</a>
+        <a href="omlTA.mjs.html">omlTA.mjs</a>, <a href="omlTA.mjs.html#line90">line 90</a>
     </li></ul></dd>
     
 
@@ -10923,7 +12045,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -11432,6 +12554,86 @@ test3()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -11506,7 +12708,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="sdm.mjs.html">sdm.mjs</a>, <a href="sdm.mjs.html#line452">line 452</a>
+        <a href="sdm.mjs.html">sdm.mjs</a>, <a href="sdm.mjs.html#line454">line 454</a>
     </li></ul></dd>
     
 
@@ -11687,7 +12889,7 @@ test3()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -11908,6 +13110,86 @@ test3()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -11982,7 +13264,7 @@ test3()
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="setpBracket.mjs.html">setpBracket.mjs</a>, <a href="setpBracket.mjs.html#line75">line 75</a>
+        <a href="setpBracket.mjs.html">setpBracket.mjs</a>, <a href="setpBracket.mjs.html#line77">line 77</a>
     </li></ul></dd>
     
 
@@ -12179,7 +13461,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入初始值數字或數字字串。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效</p></td>
+            <td class="description last"><p>輸入初始值數字或數字字串，落在opt.min、opt.max之外者先夾入範圍，不於範圍外評估。種類：有效數字，必給，數字字串轉換後使用，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效</p></td>
         </tr>
 
     
@@ -12219,7 +13501,7 @@ test()
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設</p>
+            <td class="description last"><p>輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設</p>
                 <h6>Properties</h6>
                 
 
@@ -12418,6 +13700,86 @@ test()
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -12447,7 +13809,7 @@ test()
 
         
 <div class="param-desc">
-    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,bounded,min,max,guess,fMin,fMax,fGuess；步長增長至非有限數而仍未圍住最小值時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
+    <p>回傳Promise，resolve為求解後結果物件，含鍵值count,bounded,min,max,guess,fMin,fMax,fGuess，其中fGuess為guess處之適應值，最小值位於搜尋界限時guess即為該界限；步長增長至非有限數而仍未圍住最小值時resolve為null；輸入無效時reject字串，格式為<code>invalid &lt;名稱&gt;: must be &lt;種類描述&gt;</code>，不含輸入值</p>
 </div>
 
 
@@ -12489,7 +13851,7 @@ test()
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 31 2026 05:30:49 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 31 2026 10:28:51 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

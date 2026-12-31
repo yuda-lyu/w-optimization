@@ -25,7 +25,7 @@ import { _makeRandom } from './_random.mjs'
  * @memberOf w-optimization
  * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值
  * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給
- * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
+ * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.Nl=10000] 輸入最大總迴圈數，預設10000，實際至多執行Nl+1輪(序號0至Nl)，達上限而停止時stopNl為Nl。種類：有效數字，正整數
  * @param {Number|String} [opt.Np=40] 輸入粒子數，預設40。種類：有效數字，正整數
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數
@@ -49,6 +49,8 @@ import { _makeRandom } from './_random.mjs'
  * @param {Number|String} [opt.psoGamma=0.5] 輸入最大速度比例(Vmax=Gamma*(n-1))，預設0.5。種類：有效數字
  * @param {Number|String} [opt.psoInertiaMin=0.4] 輸入慣性下限，預設0.4。種類：有效數字
  * @param {Function} [opt.random] 輸入亂數產生函數，須回傳[0,1)之數字(同Math.random之約定，回傳值不檢測)。給了則該次呼叫之一切隨機取值(含初始族群與速度、慣性、移民、再搜尋、局部搜尋)皆只經它，同題同選項同序列即得同結果(含適應函數被呼叫之序列)，同一函數勿同時交給多個進行中之呼叫；未給(undefined或null)則用Math.random(取整數時用wsemi之randomIntRange)。種類：函數
+ * @param {Boolean} [opt.debug=false] 輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果
+ * @param {Function} [opt.funLog=null] 輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn
  * @returns {Promise} 回傳Promise，resolve為結果物件，含鍵值bestSolution(全部已評估者中適應值最小者),hists,stopMode,stopNl,stopIteration(值同stopNl，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  */
 async function omlPSO(dps, funFit, opt = {}) {
@@ -389,6 +391,11 @@ async function omlPSO(dps, funFit, opt = {}) {
 
             //sortBy
             particles = sortBy(particles, 'fitness')
+
+            //同步 gs: 重產之粒子可能比 gs 好, 同 strategyImmigration
+            if (gs.fitness > particles[0].fitness) {
+                gs = { ps: _cloneSolution(particles[0].ps), fitness: particles[0].fitness }
+            }
 
             //重產非最佳解未必會有更優最佳解, 仍須重置iContinue避免再搜尋策略弱化
             iContinue = 0

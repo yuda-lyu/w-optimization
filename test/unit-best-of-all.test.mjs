@@ -35,13 +35,14 @@ let getNum = (name) => name === 'omlPSO' ? 1500 : 200
 let getNumInit = (opt) => opt.Np || opt.Ns || opt.Na || 1
 
 //各題之評估次數合計與評估序列之雜湊(sha256 前 16 碼), 期望值由 1.0.116 版產生: 較佳者計入最佳解不影響搜尋過程
+//omlPSO 者為再搜尋後同步全域最佳(規則帳本 R-PSO-01)之值, 該項改變之前為 [235609, 'e46c594bf6e14599']
 let paths = {
     omlSA: [868, '2e18d12eb8bc6548'],
     omlTA: [812, 'd8a7ee6f6bde6fc5'],
     omlDE: [31917, '55474a4419f5fb2a'],
     omlRGA: [30683, '9e97bbb4bfd906fa'],
     omlHS: [5074, 'abd6da94ca0404cd'],
-    omlPSO: [235609, 'e46c594bf6e14599'],
+    omlPSO: [235910, '0dbe4b5420e6d992'],
     omlACO: [31367, '23bd4fdacb7fdf0a'],
     sdm: [3131, 'e14f9c18929e29ab'],
 }

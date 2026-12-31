@@ -55,38 +55,41 @@ import { kFun, kPnum, kPint, kNumArr, chkParams } from './_checkParam.mjs'
 import goldenSectionLiberate from './goldenSectionLiberate.mjs'
 
 
-function getApproximateGradientFunction(fun, delta) {
-
-    //func
-    async function func() { //要使用arguments不能用箭頭函數
-        let r = fun(...arguments)
-        if (ispm(r)) {
-            r = await r
-        }
-        return r
-    }
+//getApproximateGradientFunction, 以中央差分求近似梯度, 每個分量評估x+delta與x-delta兩點; yBest為目前最低之適應函數值, 用以辨認平底, 起點處尚無此值而不給
+function getApproximateGradientFunction(func, delta) {
 
     //funcg
-    async function funcg(x) {
-        let deltaX = delta
-        let deltaY
-        let y0 = null
-        let xNew = []; let dy = []
+    async function funcg(x, yBest) {
+        let dy = []
+        let xNew = x.slice()
+        for (let i = 0; i &lt; x.length; i++) {
+            let xU = x[i] + delta
+            let xL = x[i] - delta
 
-        let i; let j; let n = x.length
-        for (i = 0; i &lt; n; i++) {
-            for (j = 0; j &lt; n; j++) {
-                xNew[j] = (i === j) ? (x[j] + deltaX) : x[j]
+            xNew[i] = xU
+            let yU = await func(xNew)
+
+            xNew[i] = xL
+            let yL = await func(xNew)
+
+            //僅左側落入懲罰區(非有限數)者, 改以x處計單邊差分; 右側落入者維持非有限數而由呼叫端拒絕
+            if (isFinite(yU) &amp;&amp; !isFinite(yL)) {
+                xL = x[i]
+                xNew[i] = xL
+                yL = await func(xNew)
             }
 
-            deltaY = await func(xNew)
-            y0 = await func(x)
-            deltaY -= y0
+            //分母用實際兩點之距離, x+delta與x-delta皆經捨入, 其距離不等於2*delta
+            dy[i] = (yU - yL) / (xU - xL)
 
-            dy[i] = deltaY / deltaX
+            //較低之一側恰與目前最低值等高: x位於平底之邊緣, 該分量已無可下降之方向; 中央差分跨越邊緣而恆大於門檻, 不取0則於平底兩端來回至達迭代上限
+            if (Math.min(yU, yL) === yBest) {
+                dy[i] = 0
+            }
+
+            xNew[i] = x[i]
         }
-
-        return { dy, y0 }
+        return dy
     }
 
     return funcg
@@ -117,13 +120,15 @@ function getIdentityMatrix(size) {
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-optimization/blob/master/test/p1.limitBFGS.test.mjs Github}
  * @memberOf w-optimization
- * @param {Function} fun 輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標。種類：函數，必給
+ * @param {Function} fun 輸入適應函數，將傳入變數組params，需回傳適應函數值，以求解最小值為目標；每次收到新陣列，改寫該陣列不影響求解。種類：函數，必給
  * @param {Array} params 輸入初始變數組，若適應函數fun需輸入3參數，則就需輸入[a,b,c]陣列作為初始值。種類：資料陣列，必給，非空陣列，元素為有效數字：數字或數字字串(轉換後使用)，'-'、'NP'、''等非數字字串與null、布林、NaN、Infinity皆為無效，訊息帶元素索引；不改寫呼叫端之陣列
- * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
+ * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件視為未給(各鍵取預設)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.maxIterations=200] 輸入最大迭代次數，預設200，實際至多執行maxIterations+2次方向搜尋，其後仍未收斂時reject字串`iterator > maxIterations[&lt;maxIterations>]`。種類：有效數字，正整數
  * @param {Number|String} [opt.minTolerance=1e-6] 輸入最小收斂門檻值，預設1e-6。種類：有效數字，正數
- * @param {Number|String} [opt.delta=1e-5] 輸入求解近似梯度時步長，預設1e-5。種類：有效數字，正數
- * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；起點之梯度範數已小於opt.minTolerance時(含起點恰為極大值或鞍點)視為已收斂，x即為起點；輸入無效時reject字串，格式為`invalid &lt;名稱>: must be &lt;種類描述>`，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或一步落入Infinity之懲罰區)時reject字串`the norm of the gradient was unconverged`；方向搜尋未收斂或於收斂處得非數字時reject字串`can not find approximate stepsize`
+ * @param {Number|String} [opt.delta=1e-5] 輸入以中央差分求解近似梯度時之步長，各變數評估x+delta與x-delta兩點，預設1e-5；變數絕對值過大而x+delta與x-delta無法分辨時(預設delta時約為1.4e11以上)無法求梯度。種類：有效數字，正數
+ * @param {Boolean} [opt.debug=false] 輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果
+ * @param {Function} [opt.funLog=null] 輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn
+ * @returns {Promise} 回傳Promise，resolve為求解後結果物件，含鍵值count,x,y，count為適應函數執行次數，x為求解後變數組，y為最優適應函數值；起點之梯度範數已小於opt.minTolerance時(含起點恰為極大值或鞍點)視為已收斂，x即為起點，此時另評估1次起點以取得y；輸入無效時reject字串，格式為`invalid &lt;名稱>: must be &lt;種類描述>`，不含輸入值；梯度範數為NaN或Infinity(適應函數回傳NaN，或x+delta落入Infinity之懲罰區，或x+delta與x-delta無法分辨)時reject字串`the norm of the gradient was unconverged`；方向搜尋未收斂或於收斂處得非數字時reject字串`can not find approximate stepsize`
  * @example
  *
  * async function test() {
@@ -137,10 +142,10 @@ function getIdentityMatrix(size) {
  *     // => { count: 85, y: -1, x: [ -90.00000038876705 ] }
  *
  *     console.log(await limitBFGS(fun, [87]))
- *     // => { count: 98, y: -1, x: [ -89.99999967036541 ] }
+ *     // => { count: 98, y: -1, x: [ -89.99999992297543 ] }
  *
  *     console.log(await limitBFGS(fun, [90]))
- *     // => { count: 2, y: 1, x: [ 90 ] }
+ *     // => { count: 3, y: 1, x: [ 90 ] }
  *
  * }
  *
@@ -176,8 +181,8 @@ async function limitBFGS(fun, params, opt = {}) {
     let countCalc = 0
 
     //func
-    async function func() { //要使用arguments不能用箭頭函數
-        let r = fun(...arguments)
+    async function func(ps) { //交付複本, 適應函數改寫所收到之陣列不影響求解
+        let r = fun(ps.slice())
         if (ispm(r)) {
             r = await r
         }
@@ -190,8 +195,7 @@ async function limitBFGS(fun, params, opt = {}) {
     // console.log('df', df)
 
     // the gradient of the function evaluated at x[k]: g[k]  (x[0] = x0)
-    let r0 = await df(x)
-    let g = r0.dy
+    let g = await df(x)
     // console.log('g', g)
 
     // the inverse of approximate Hessian matrix: B[k]  (B[0] = I)
@@ -278,7 +282,7 @@ async function limitBFGS(fun, params, opt = {}) {
         }
 
         //update g, 更新梯度向量, ▽f(x[k + 1]) -> y[k] = g[k + 1] - g[k] -> y = df(x[k + 1]) - df(x[k])
-        let _g = (await df(x)).dy
+        let _g = await df(x, besty)
         // console.log('_g', _g)
         let y = []
         for (i = 0; i &lt; dimension; i++) {
@@ -333,9 +337,9 @@ async function limitBFGS(fun, params, opt = {}) {
         await step()
     }
 
-    //起點之梯度範數已小於門檻, 未做任何方向搜尋, 最佳解即為起點
+    //起點之梯度範數已小於門檻, 未做任何方向搜尋, 最佳解即為起點; 中央差分不評估起點, 故於此取其值
     if (bestx === null) {
-        besty = r0.y0
+        besty = await func(params)
         bestx = params
     }
 
@@ -362,7 +366,7 @@ export default limitBFGS
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 31 2026 05:30:49 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 31 2026 10:28:51 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

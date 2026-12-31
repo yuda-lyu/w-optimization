@@ -18,3 +18,6 @@
 | 2026-12-31 | 自有套件 | w-optimization | #12 建議 `opt.debug` 為 true 時提示未宣告之鍵(wsemi `getOptReader` 之 `known`),與 w-tmper-docx 一致;現況寫錯鍵名沒有任何訊息 | 同上一列 |
 | 2026-12-31 | 處置 | w-optimization | 承接 #11:採納,併入全域技能之「文件清單與程式相符」一節 | 主控核對 |
 | 2026-12-31 | 處置 | w-optimization | 承接 #12:採納,列入主控排程(低),隨本套件下次改動一併處理 | 主控核對 |
+| 2026-12-31 | 處置 | w-optimization | 承接 #12:已完成(晚於 1.0.120).17 個匯出函數與 4 個 adapter 於 `opt.debug` 為 true 時提示未宣告之鍵,未給者無任何輸出 | `src/_checkParam.mjs` 之 `parseOpt`、`test/unit-option-debug.test.mjs` |
+| 2026-12-31 | 全域技能 | role-researcher-for-calculation 之 Step 5 | #13 最佳化一類補兩點:①題組須含不可微(折點、絕對值之和)與平底者.單邊差分改為中央差分後,可微題之成功率由 0 成為全數,平底題卻由全數成功變為全數拒絕(於平底兩端來回至迭代上限),只測可微題看不出;②改前之「有結果」不等於正確:某擬合示範原本回傳之點經較嚴之搜尋證實非最小值,比較時須以參考解判定,不以「由有結果變為拒絕」即認定為退步 | `src/limitBFGS.mjs` 之梯度函數;`sgud/exp/experience.md`〈最小值求錯之修正〉 |
+| 2026-12-31 | 處置 | w-optimization | 承接 #13:兩點皆採納,已寫入該技能 Step 5 之最佳化一類,另加「最小值之三種位置」 | 主控核對 |

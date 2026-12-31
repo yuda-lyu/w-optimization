@@ -181,12 +181,12 @@ describe('sdm and the population algorithms: a better neighbor that is not on th
         omlDE: [omlDE, { Ng: 4, Np: 4 }, '93782949f9ff8359'],
         omlRGA: [omlRGA, { Ng: 4, Np: 4 }, '6638f1007930eea8'],
         omlHS: [omlHS, { Ni: 8, Ns: 2 }, 'b6cb530d311ba747'],
-        omlPSO: [omlPSO, { Nl: 4, Np: 4 }, '35b6159e491a84a0'],
+        omlPSO: [omlPSO, { Nl: 4, Np: 4 }, '1ab5524efb5465cb'], //1.0.117 為 '35b6159e491a84a0'; 晚於 1.0.120 之版本於再搜尋後同步全域最佳(R-PSO-01)而改變
         omlACO: [omlACO, { Nl: 4, Na: 4 }, 'cd46dc132ee1d316'],
     }
     for (let [name, [fn, opt, hash]] of Object.entries(pops)) {
         //spec(R-BEST-01): 多數點不可行之題, 局部搜尋取 'Neighbor'
-        it(`${name}: 400 problems where most points are infeasible, the same path as 1.0.117`, async function() {
+        it(`${name}: 400 problems where most points are infeasible, the same path as ${name === 'omlPSO' ? 'after the fix of the restart' : '1.0.117'}`, async function() {
             let rows = []
             for (let seed = 1; seed <= 400; seed++) {
                 let rand = mulberry32(seed)

@@ -23,6 +23,8 @@ import { _createPheromone, _updatePheromone } from './_pheromone.mjs'
 //opt:
 //  acoExploitationRate: number, 開發(按 pheromone 加權選有 pheromone 者) vs 探索(隨機選沒 pheromone 者)比例, 預設 0.8
 //  acoAlpha:            number, pheromone 更新率(凸組合 (1-α)·old + α·reward), 預設 0.1
+//  debug:                boolean, 恰為 true 時 opt 含未宣告之鍵(如拼錯)即提示其鍵名, 預設 false, 該鍵仍忽略
+//  funLog:               function, 提示之輸出函數, 僅 debug 為 true 時才讀, 未給用 console.warn
 //
 //API:
 //  suggest()                     —抽一組 params 物件, 對應 omlACO 單一螞蟻路徑

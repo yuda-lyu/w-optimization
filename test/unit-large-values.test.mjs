@@ -11,11 +11,11 @@ import { mulberry32 } from './tools/randomKit.mjs'
 
 describe('limitBFGS: start already converged, and values of 1e20 and above', function() {
 
-    //spec: 起點之梯度範數小於門檻即收斂, 回傳起點與其適應值, 評估次數不因此增加(每個變數 2 次)
+    //spec(JSDoc): 起點之梯度範數小於門檻即收斂, 回傳起點與其適應值; 每個變數評估 x + delta 與 x - delta 兩次, 另評估 1 次起點以取得 y
     it('returns the start and its value when the gradient there is already below the tolerance', async function() {
-        assert.deepEqual(await limitBFGS((p) => p[0] * p[0], [0], { minTolerance: 1e-4 }), { count: 2, y: 0, x: [0] })
-        assert.deepEqual(await limitBFGS((p) => p[0] * 0 + 7, ['3', -4]), { count: 4, y: 7, x: [3, -4] })
-        assert.deepEqual(await limitBFGS(async() => 1e25, [2]), { count: 2, y: 1e25, x: [2] })
+        assert.deepEqual(await limitBFGS((p) => p[0] * p[0], [0], { minTolerance: 1e-4 }), { count: 3, y: 0, x: [0] })
+        assert.deepEqual(await limitBFGS((p) => p[0] * 0 + 7, ['3', -4]), { count: 5, y: 7, x: [3, -4] })
+        assert.deepEqual(await limitBFGS(async() => 1e25, [2]), { count: 3, y: 1e25, x: [2] })
     })
 
     //spec: 候選值皆不小於 1e20 時取其中最小者. 左側為 1e22 之平台, 右側上升, 起點在上升段

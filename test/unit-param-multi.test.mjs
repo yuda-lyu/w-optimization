@@ -12,7 +12,7 @@ import { runParamSpec, SECRET } from './tools/paramMatrix.mjs'
 
 let f = (p) => (p[0] - 3) * (p[0] - 3) + (p[1] + 1) * (p[1] + 1)
 
-//limitBFGS 以前向差分求梯度, 對二次函數之梯度誤差(約 delta)大於預設收斂門檻而不收斂, 故改用既有範例之 sin 函數, 由 [87] 起算收斂於 x=-90
+//limitBFGS 用既有範例之 sin 函數, 由 [87] 起算收斂於 x=-90: 對二次函數之中央差分沒有截斷誤差, 結果不隨 delta 改變, 看不出 opt.delta 是否生效
 let fSin = (p) => Math.sin(p[0] / 180 * Math.PI)
 
 

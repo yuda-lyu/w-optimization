@@ -123,29 +123,38 @@ describe('rounds run for opt.maxIterations', function() {
 
     //spec(JSDoc): binarySearch 至多檢查 maxIterations 輪, 其後回 null
     it('binarySearch: at most maxIterations checks, then null', function() {
-        //逐次遞減之適應值使中點恆為三點之最小者, 區間持續縮減; 固定評估 3 點, 每輪另評估 2 點
-        let calls = (m) => {
+        //固定評估 3 點(兩端與中點); 每輪先檢查, 未收斂者多評估 1 點後再檢查, 故檢查 m 輪共評估 3 + m - 1 點
+        let calls = (m, opt = {}) => {
             let n = 0
-            let r = binarySearch(() => -(++n), -10, 17, { maxIterations: m })
+            let r = binarySearch((x) => {
+                n++
+                return (x - 3) ** 2
+            }, -10, 17, { maxIterations: m, ...opt })
             return { r, n }
         }
-        assert.deepEqual(calls(1), { r: null, n: 5 })
-        assert.deepEqual(calls(3), { r: null, n: 9 })
-        assert.deepEqual(binarySearch((x) => x, 0, 9, { maxIterations: 1 }), { y: 0, x: 0 })
+        assert.deepEqual(calls(1), { r: null, n: 3 })
+        assert.deepEqual(calls(3), { r: null, n: 5 })
+        //收斂於第 m 輪檢查者回結果, 少一輪即為 null
+        let m = calls(100).n - 2
+        assert.ok(m > 30 && m <= 45, `checks ${m}`)
+        assert.ok(Math.abs(calls(m).r.x - 3) < 1e-7)
+        assert.deepEqual(calls(m - 1), { r: null, n: m + 1 })
+        //初始寬度即不大於 opt.delta 者第 1 輪即收斂, 回三點之最低者
+        assert.deepEqual(calls(1, { delta: 27 }), { r: { y: 0.25, x: 3.5 }, n: 3 })
     })
 
-    //spec(JSDoc): limitBFGS 至多做 maxIterations + 2 次方向搜尋, 其後 reject. 一維時每次梯度計算依序評估 x + delta 與 x, 以相鄰兩次之差恰為 delta 計數; 起點另有一次
+    //spec(JSDoc): limitBFGS 至多做 maxIterations + 2 次方向搜尋, 其後 reject. 一維時每次梯度計算依序評估 x + delta 與 x - delta, 以相鄰兩次之差恰為 2 * delta 計數; 起點另有一次. 最小值處為兩側斜率不等之折點, 梯度不會趨近 0
     it('limitBFGS: up to maxIterations + 2 line searches, then rejects', async function() {
         let delta = 1 / 1024
         for (let m of [1, 3, 6]) {
             let xs = []
             await assert.rejects(() => limitBFGS((p) => {
                 xs.push(p[0])
-                return (p[0] - 0.3) ** 2
+                return p[0] < 0.3 ? 2 * (0.3 - p[0]) : p[0] - 0.3
             }, [5], { maxIterations: m, delta }).catch((err) => {
                 throw new Error(String(err))
             }), new RegExp(`iterator > maxIterations\\[${m}\\]`))
-            let grads = xs.filter((x, i) => i + 1 < xs.length && Math.abs(x - xs[i + 1] - delta) < 1e-12).length
+            let grads = xs.filter((x, i) => i + 1 < xs.length && Math.abs(x - xs[i + 1] - 2 * delta) < 1e-12).length
             assert.equal(grads - 1, m + 2, `maxIterations ${m}`)
         }
     })

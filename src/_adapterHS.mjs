@@ -25,6 +25,8 @@ import { _indToParams, _paramsToInd } from './_schemaParams.mjs'
 //  hsHMC:           string, HMC 模式 ('Original' / '2M' / '2MB' / '3M' / '3MB' / '4M' / '4MB' Consideration), 預設 'Original'
 //  hsPA:            string, PA  模式 ('Constant1/2/3' / 'Linear0.1/0.2/0.3' / 'Exponent0.1/0.2/0.3' / 'Global Space' / 'Available Space' / 'Modified Global Best'), 預設 'Linear0.1'
 //  ModeOutLimit:    string, 'Mapping' / 'Limit' / 'Random', 預設 'Mapping'
+//  debug:           boolean, 恰為 true 時 opt 含未宣告之鍵(如拼錯)即提示其鍵名, 預設 false, 該鍵仍忽略
+//  funLog:          function, 提示之輸出函數, 僅 debug 為 true 時才讀, 未給用 console.warn
 //
 //API:
 //  suggest()                    —抽一組 params 物件(初始化階段 Ns 次走隨機, 之後走 HMC+PA)

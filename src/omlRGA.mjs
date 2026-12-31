@@ -16,7 +16,7 @@ import _dynamicValue from './_dynamicValue.mjs'
 import _pickByWeights from './_pickByWeights.mjs'
 import _localSearch from './_localSearch.mjs'
 import _cloneSolution, { _keepLowest } from './_cloneSolution.mjs'
-import _penalizeFitness from './_penalizeFitness.mjs'
+import _penalizeFitness, { _diffFitness } from './_penalizeFitness.mjs'
 import { _makeRandom } from './_random.mjs'
 // import randomIntsNdpRange from 'wsemi/src/randomIntsNdpRange.mjs'
 
@@ -47,7 +47,7 @@ function arrStd(arr) {
  * @memberOf w-optimization
  * @param {Array} dps 輸入設計變數陣列，各元素為{ values: [可用值], n: 可用值數量 }。種類：非空陣列，必給；元素為一般物件，values為非空陣列(元素為可用值，任意值，由funFit自行解讀，不檢)，n為有效數字，正整數(數字字串轉換後使用)且須等於values長度；不改寫呼叫端之陣列，亦不複製其可用值，適應函數、回呼與結果所得之value即為values內之同一個值
  * @param {Function} funFit 輸入適應函數，將傳入各設計變數所取之值陣列，需回傳適應函數值，以求解最小值為目標，回傳NaN或+-Infinity時一律視為最差(記為Infinity)而繼續搜尋。種類：函數，必給
- * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略；各鍵給了而不符種類即為無效，不改用預設
+ * @param {Object} [opt={}] 輸入設定物件，預設{}。種類：一般物件，undefined或null視為未給，其餘非一般物件為無效(因宣告opt.random此嚴格鍵，訊息為invalid opt: must be a readable object)；未宣告之鍵忽略(opt.debug為true時提示)；各鍵給了而不符種類即為無效，不改用預設
  * @param {Number|String} [opt.Ng=10000] 輸入總世代數，預設10000，實際至多執行Ng+1代(序號0至Ng)，達上限而停止時stopNg為Ng。種類：有效數字，正整數
  * @param {Number|String} [opt.Np=40] 輸入族群個體數，預設40。種類：有效數字，正整數，且不得小於opt.rgaCrossover所需之最小個體數('DE2 Crossover'、'4P Crossover'與'4PB Crossover'為4，'DE1 Crossover'、'3P Crossover'與'3PB Crossover'為3，其餘為2)；opt.rgaSelection為'Roulette Wheel Selection'或'Ranking Selection'，或opt.rgaCrossover為'Guiding Function'時，每代耗時約與opt.Np之平方成正比，取大值前宜先估算
  * @param {Number|String} [opt.NContiguous=100] 輸入最大最佳解連續未更新次數，預設100。種類：有效數字，正整數
@@ -68,6 +68,8 @@ function arrStd(arr) {
  * @param {String} [opt.rgaMutation='Linear0.1'] 輸入突變運算子，預設'Linear0.1'，僅用於依突變率抽中之變數。種類：列舉字串，'Constant1'、'Constant2'、'Constant3'、'Linear0.1'、'Linear0.2'、'Linear0.3'、'Exponent0.1'、'Exponent0.2'、'Exponent0.3'、'Global Space'
  * @param {String} [opt.rgaElitism='BestOne'] 輸入菁英策略，預設'BestOne'。種類：列舉字串，'None'、'BestOne'、'HalfPop'、'AllPop'
  * @param {Function} [opt.random] 輸入亂數產生函數，須回傳[0,1)之數字(同Math.random之約定，回傳值不檢測)。給了則該次呼叫之一切隨機取值(含初始族群、選擇、交配、突變、移民、再搜尋、局部搜尋)皆只經它，同題同選項同序列即得同結果(含適應函數被呼叫之序列)，同一函數勿同時交給多個進行中之呼叫；未給(undefined或null)則用Math.random(取整數時用wsemi之randomIntRange)。種類：函數
+ * @param {Boolean} [opt.debug=false] 輸入是否於opt含未宣告之鍵(例如拼錯)時輸出警告，須恰為true才生效；警告只列鍵名而不含值，同一鍵於同一行程只提示一次，該鍵仍忽略而不影響結果
+ * @param {Function} [opt.funLog=null] 輸入警告輸出函數，將傳入訊息字串與{fn,reason,key}，僅opt.debug為true時才讀，未給或非函數則用console.warn
  * @returns {Promise} 回傳Promise，resolve為結果物件，含鍵值bestSolution(全部已評估者中適應值最小者),hists,stopMode,stopNg,stopIteration(值同stopNg，為各演算法通用之別名),stopExecutions；輸入無效時reject字串，格式為`invalid <名稱>: must be <種類描述>`，不含輸入值
  */
 async function omlRGA(dps, funFit, opt = {}) {
@@ -252,7 +254,10 @@ async function omlRGA(dps, funFit, opt = {}) {
                 ia = R.randInt(0, Np - 1)
                 safety++
                 if (safety > Np * 10) {
-                    //極端fallback, 應該不會發生(crossoverNpMin已確保有足夠候選)
+                    //連續抽到被排除者(未排除者少時會發生), 改自該處往後取第一個未排除者; 全數被排除時只得同一者(crossoverNpMin已確保不發生)
+                    for (let i = 1; i < Np && excSet.has(ia); i++) {
+                        ia = (ia + 1) % Np
+                    }
                     break
                 }
             }
@@ -278,7 +283,7 @@ async function omlRGA(dps, funFit, opt = {}) {
             let weights = new Array(Np).fill(0)
             for (let i = 0; i < Np; i++) {
                 if (!excSet.has(i)) {
-                    weights[i] = 1.0 / (parents[i].fitness - rFitnessTempMin + 1.0)
+                    weights[i] = 1.0 / (_diffFitness(parents[i].fitness, rFitnessTempMin) + 1.0) //候選者皆不可行時權重相等, 不落入_pickByWeights之全體均勻挑選而取到被排除者
                 }
             }
 
@@ -291,6 +296,11 @@ async function omlRGA(dps, funFit, opt = {}) {
             //隨機抽一個非exclude之親代
             let ia = randomPickNonExc()
 
+            //沒有另一個可競爭之親代, 由唯一之候選者勝出
+            if (Np - excSet.size < 2) {
+                return ia
+            }
+
             //隨機抽另一個不同且非exclude之親代
             let ib = ia
             let safety = 0
@@ -298,7 +308,8 @@ async function omlRGA(dps, funFit, opt = {}) {
                 ib = R.randInt(0, Np - 1)
                 safety++
                 if (safety > Np * 10) {
-                    break
+                    //連續抽不到另一個親代, 由ia勝出
+                    return ia
                 }
             }
 

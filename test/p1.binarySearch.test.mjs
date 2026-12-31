@@ -10,8 +10,8 @@ describe('binarySearch', function() {
     }
 
     // console.log(binarySearch(fun, 90, 300))
-    // => { y: -0.8660254037844386, x: 300 }
-    let rt1 = { y: -0.8660254037844386, x: 300 }
+    // => { y: -1, x: 269.999999868896 }
+    let rt1 = { y: -1, x: 269.999999868896 }
 
     // console.log(binarySearch(fun, 90, 267))
     // => { y: -0.9986295347545739, x: 267 }

@@ -10,4 +10,15 @@ function _penalizeFitness(fitness) {
 }
 
 
+//_diffFitness, 兩適應值之差 a - b, 供接受判定與改善量使用
+//兩者皆為 Infinity(皆不可行)者視為等高而取 0: 直接相減為 NaN, 與任何數比較皆不成立, 現解不可行時即無法移往其他不可行點
+function _diffFitness(a, b) {
+    if (a === Infinity && b === Infinity) {
+        return 0
+    }
+    return a - b
+}
+
+
+export { _diffFitness }
 export default _penalizeFitness

@@ -46,8 +46,8 @@ describe('dps[i].n (wsemi iseint)', function() {
 
 describe('parseOpt (wsemi getOptReader)', function() {
 
-    //getOptReader 於 opt.debug 為 true 時會對 rd() 之無效值出警告; parseOpt 只用 status/read/strict(不警告), 故不改變輸出
-    it('opt.debug: true produces no console output (no warnings), valid or invalid', function() {
+    //getOptReader 於 opt.debug 為 true 時會對 rd() 之無效值出警告; parseOpt 只用 status/read/strictFun(不警告), 無效值以錯誤字串回報, 故不重複警告. 未宣告之鍵另有提示, 見 unit-option-debug
+    it('opt.debug: true produces no console output for declared keys, valid or invalid', function() {
         let warns = []
         let origWarn = console.warn
         let origLog = console.log
@@ -55,10 +55,10 @@ describe('parseOpt (wsemi getOptReader)', function() {
         console.log = (...a) => warns.push(a)
         try {
             let decl = { n: [kPint, 10], f: [kFun, undefined], x: [kNum, 1], random: [kFun, undefined] }
-            parseOpt({ debug: true, n: 5, zzUnknown: 1 }, decl)
+            parseOpt({ debug: true, n: 5, x: '2' }, decl)
             parseOpt({ debug: true, n: 0 }, decl)
             parseOpt({ debug: true, random: 'abc' }, decl)
-            parseOpt({ debug: true, funLog: () => warns.push('funLog'), n: 'abc', zz: 1 }, decl)
+            parseOpt({ debug: true, funLog: () => warns.push('funLog'), n: 'abc' }, decl)
         }
         finally {
             console.warn = origWarn
@@ -122,9 +122,9 @@ describe('limitBFGS: the norm of the gradient must be a valid number (wsemi isen
     })
 
     //spec(不改變有效輸入之結果): 有限梯度照常收斂
-    it('a finite gradient still converges to the same minimum with the same number of evaluations (as before the change)', async function() {
+    it('a finite gradient converges to the minimum', async function() {
         let r = await limitBFGS((v) => (v[0] - 3) ** 2 + (v[1] + 1) ** 2, [1, 1])
-        assert.deepStrictEqual(r, { count: 55, y: 5.000001198197215e-11, x: [2.9999950013480783, -1.0000050013489128] })
+        assert.deepStrictEqual(r, { count: 55, y: 3.626099507146857e-18, x: [3.0000000013464954, -1.0000000013464954] })
     })
 
 })
@@ -159,7 +159,7 @@ describe('source guard: judgement through wsemi (rulebook R-PARAM 共用檢測�
     //spec(跨套件規格〈輸入參數之檢測機制〉§7): 單值與資料陣列之判定經 wsemi chkValue、chkValues, 本檔不另寫種類判定
     it('_checkParam.mjs: judges single values by wsemi chkValue and arrays by wsemi chkValues; no hand-written kind judgement or direct opt[key] read', function() {
         let c = code('_checkParam.mjs')
-        for (let [n, f] of [['isenum', 'isenum'], ['isfun', 'isfun'], ['getOptReader', 'getOptReader'], ['wsemiChkValue', 'chkValue'], ['wsemiChkValues', 'chkValues']]) {
+        for (let [n, f] of [['isenum', 'isenum'], ['getOptReader', 'getOptReader'], ['wsemiChkValue', 'chkValue'], ['wsemiChkValues', 'chkValues']]) {
             assert.strictEqual(count(c, new RegExp(`^import ${n} from 'wsemi/src/${f}\\.mjs'$`, 'm')), 1, `import of ${f}`)
         }
         assert.strictEqual(count(c, /\breNumStr\b/g), 0, 'hand-written number regex')
@@ -172,7 +172,8 @@ describe('source guard: judgement through wsemi (rulebook R-PARAM 共用檢測�
         assert.strictEqual(count(c, /\bwsemiChkValue\(/g), 1, 'one call for single values')
         assert.strictEqual(count(c, /\bwsemiChkValues\(/g), 1, 'one call for arrays')
         assert.strictEqual(count(c, /\bisenum\(/g), 1, 'isenum: toNum only (kNumOr, kFit)')
-        assert.strictEqual(count(c, /rd\.strict\(key, undefined, isfun, k\.d\)/g), 1, 'isfun: the strict key reads through rd.strict')
+        assert.strictEqual(count(c, /\brd\.strictFun\(key\)/g), 1, 'the strict key reads through rd.strictFun')
+        assert.strictEqual(count(c, /\bisfun\b/g), 0, 'no own judgement of functions')
     })
 
     //spec(跨套件規格〈輸入參數之檢測機制〉§7、〈函數歸屬與數值計算來源〉): 給 opt.random 時取整數經 wsemi, 本檔不另寫公式

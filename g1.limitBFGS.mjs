@@ -11,10 +11,10 @@ async function test() {
     // => { count: 85, y: -1, x: [ -90.00000038876705 ] }
 
     console.log(await limitBFGS(fun, [87]))
-    // => { count: 98, y: -1, x: [ -89.99999967036541 ] }
+    // => { count: 98, y: -1, x: [ -89.99999992297543 ] }
 
     console.log(await limitBFGS(fun, [90]))
-    // => { count: 2, y: 1, x: [ 90 ] }
+    // => { count: 3, y: 1, x: [ 90 ] }
 
 }
 

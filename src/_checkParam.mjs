@@ -1,5 +1,4 @@
 import isenum from 'wsemi/src/isenum.mjs'
-import isfun from 'wsemi/src/isfun.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import wsemiChkValue from 'wsemi/src/chkValue.mjs'
 import wsemiChkValues from 'wsemi/src/chkValues.mjs'
@@ -112,7 +111,7 @@ function chkValue(v, name, k) {
 }
 
 
-//strictKeys, opt中之嚴格鍵(dspec §11〈決定可重現性之 opt〉): 給了而非函數即拒絕、不改用預設, 且宣告此鍵之函數遇非一般物件之opt即整份拒絕(dspec §4 V4)
+//strictKeys, opt中之嚴格鍵(dspec §11〈決定可重現性之 opt〉), 種類皆為函數: 給了而非函數即拒絕、不改用預設, 且宣告此鍵之函數遇非一般物件之opt即整份拒絕(dspec §4 V4)
 //  random 亂數產生函數: 若改用預設會靜默改用Math.random, 使用端以為可重現而實則不可
 const strictKeys = ['random']
 
@@ -121,13 +120,14 @@ const strictKeys = ['random']
 //decl: { 鍵: [種類, 預設值] }
 //  - opt為undefined或null視為{}
 //  - opt給了而非一般物件(陣列、函數、數字、字串、類別實例、Map; 或判型即拋錯之已撤銷Proxy; dspec §4 V4): getOptReader 視各鍵為未給(rd.status 為 'absent'), 故各鍵取預設;
-//    唯宣告了嚴格鍵(strictKeys)之函數, 於讀嚴格鍵時 rd.strict 即拋 `invalid opt: must be a readable object` 而整份拒絕(此行為由 getOptReader 提供, 不另寫判斷)
-//  - 鍵為undefined或null取預設; 給了而不屬該鍵種類者無效, 不改用預設(R-PARAM-03); 嚴格鍵經 rd.strict 讀取
-//  - 未宣告之鍵忽略; o為新物件, 只含宣告之鍵, 不改寫呼叫端之opt
+//    唯宣告了嚴格鍵(strictKeys)之函數, 於讀嚴格鍵時 rd.strictFun 即拋 `invalid opt: must be a readable object` 而整份拒絕(此行為由 getOptReader 提供, 不另寫判斷)
+//  - 鍵為undefined或null取預設; 給了而不屬該鍵種類者無效, 不改用預設(R-PARAM-03); 嚴格鍵經 rd.strictFun 讀取
+//  - 未宣告之鍵忽略; opt.debug 為 true 時由 getOptReader 依 known 提示其鍵名(出口為 opt.funLog 或 console.warn, 同一鍵每行程一次), 結果不受影響; debug 與 funLog 視為已宣告
+//  - o為新物件, 只含宣告之鍵(不含debug、funLog, 故轉傳給下層函數時不會再提示), 不改寫呼叫端之opt
 function parseOpt(opt, decl) {
 
-    let rd = getOptReader('w-optimization', opt)
     let keys = Object.keys(decl)
+    let rd = getOptReader('w-optimization', opt, { known: keys })
 
     let o = {}
     for (let i = 0; i < keys.length; i++) {
@@ -135,11 +135,11 @@ function parseOpt(opt, decl) {
         let k = decl[key][0]
         let def = decl[key][1]
 
-        //嚴格鍵(目前僅opt.random, 種類為函數): 未給取預設, 給了而無效(含讀取拋錯)即拒絕
+        //嚴格鍵(目前僅opt.random): 未給取預設, 給了而無效(含讀取拋錯)即拒絕
         if (strictKeys.indexOf(key) >= 0) {
             let v
             try {
-                v = rd.strict(key, undefined, isfun, k.d)
+                v = rd.strictFun(key)
             }
             catch (err) {
                 return { err: err.message, o: null }
